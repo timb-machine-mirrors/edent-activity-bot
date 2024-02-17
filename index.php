@@ -502,7 +502,7 @@ HTML;
 		//	Add HTML links for hashtags into the text
 		$content = preg_replace(
 			$hashtag_pattern, 
-			"<a href='https://{$server}/tag/$1'>#$1</a>", 
+			" <a href='https://{$server}/tag/$1'>#$1</a>", 
 			$content
 		);
 
