@@ -20,6 +20,7 @@ Optionally, upload an `icon.png` to make the user look nice.
 * The `index.php` file performs a specific action depending on the path requested.
 * Log files are saved as .txt in the `/logs` directory.
 * Post files are saved as .json in the `/posts` directory.
+* This has sloppy support for linking #hashtags, https:// URls, and @ mentions.
 
 ##	Requirements
 
