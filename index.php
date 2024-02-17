@@ -5,13 +5,15 @@
 	*	"What is here is dangerous and repulsive to us. This message is a warning about danger."
 	*	This is a rudimentary, single-file, low complexity, minimum functionality, ActivityPub server.
 	*	For educational purposes only.
-	*	It produces an Actor who can be followed.
-	*	It can send messages to followers.
+	*	The Server produces an Actor who can be followed.
+	*	The Actor can send messages to followers.
 	*	Those messages can have linkable URls and hashtags.
-	*	It saves logs about requests it receives and sends.
-	*	It is NOT suitable for production use.
-	*	This code is "licenced" under CRAPL v0 - https://matt.might.net/articles/crapl/
+	*	The Server saves logs about requests it receives and sends.
+	*	This code is NOT suitable for production use.
+	*	SPDX-License-Identifier: AGPL-3.0-or-later
+	*	This code is also "licenced" under CRAPL v0 - https://matt.might.net/articles/crapl/
 	*	"Any appearance of design in the Program is purely coincidental and should not in any way be mistaken for evidence of thoughtful software construction."
+	*	For more information, please re-read.
 	*/
 
 	//	Preamble: Set your details here
