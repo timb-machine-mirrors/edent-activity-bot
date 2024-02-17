@@ -12,7 +12,7 @@ Edit the `index.php` file to add a username, password, and keypair.
 
 Upload `index.php` and `.htaccess` to the *root* directory of your domain. For example `test.example.com/`. It will not work in a subdirectory.
 
-Optionally, upload an `icon.png` as well to make the account look nice.
+Optionally, upload an `icon.png` to make the account look nice.
 
 ## How this works
 
@@ -27,3 +27,4 @@ Optionally, upload an `icon.png` as well to make the account look nice.
 * The [OpenSSL Extension](https://www.php.net/manual/en/book.openssl.php) (This is usually installed by default)
 * HTTPS certificate (Let's Encrypt is fine)
 * 50MB free disk space (ActivityPub is a very "chatty" protocol. Expect lots of logs.)
+* Docker, Node, MongoDB, Wayland, GLaDOS, React, LLM, Adobe Creative Cloud, Maven (Absolutely none of these!)
