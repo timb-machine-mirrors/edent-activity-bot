@@ -48,7 +48,8 @@
 
 	//	Get the type of request - used in the log filename
 	if ( isset( $body["type"] ) ) {
-		$type = " " . $body["type"];
+		//	Sanitise type to only include letter
+		$type = " " . preg_replace( '/[^a-zA-Z]/', '', $body["type"] );
 	} else {
 		$type = "";
 	}
