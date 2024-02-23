@@ -24,6 +24,7 @@ There are no tests, no checks, no security features, no header verifications, no
 * The `index.php` file performs a specific action depending on the path requested.
 * Log files are saved as .txt in the `/logs` directory.
 * Post files are saved as .json in the `/posts` directory.
+* Followers' details are saved as .json in the `/data/followers` directory.
 * This has sloppy support for linking #hashtags, https:// URls, and @ mentions.
 
 ##	Requirements
