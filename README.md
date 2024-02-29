@@ -14,18 +14,22 @@ There are no tests, no checks, no security features, no formal verifications, no
 1. Visit `https://test.example.com/.well-known/webfinger` and check that it shows a JSON file with your user's details.
 1. Go to Mastodon or other Fediverse site and search for your user: `@username@test.example.com`
 1. Follow your user.
-1. Check your `/logs/` directory to see if the follow request was received correctly.
+1. Check your `/data/logs/` directory to see if the follow request was received correctly.
 1. To post a message, visit `https://test.example.com/write` type in your message and password. Press the "Post Message" button.
 1. Check social media to see if the message appears.
+1. To follow other users, visit `https://test.example.com/follow` type in the name of the user you want to follow and your password. Press the "Send Follow Request" button.
+1. Check social media to see if the follow request came through.
 
 ## How this works
 
 * The `.htaccess` file transforms requests from `example.com/whatever` to `example.com/index.php?path=whatever`.
 * The `index.php` file performs a specific action depending on the path requested.
-* Log files are saved as .txt in the `/logs` directory.
+* Log files are saved as .txt in the `/data/logs` directory.
 * Post files are saved as .json in the `/posts` directory.
-* Followers' details are saved as .json in the `/data/followers` directory.
-* This has sloppy support for linking #hashtags, https:// URls, and @ mentions.
+* Details of accounts who follow you are saved as .json in the `/data/followers` directory.
+* Details of accounts who you follow are saved as .json in the `/data/following` directory.
+* Messages sent to your inbox are saved as .json in the `/data/inbox` directory.
+* This has sloppy support for sending posts with linked #hashtags, https:// URls, and @ mentions.
 * HTTP Message Signatures are verified.
 
 ##	Requirements
