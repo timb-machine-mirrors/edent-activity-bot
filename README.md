@@ -19,6 +19,7 @@ There are no tests, no checks, no security features, no formal verifications, no
 1. Check social media to see if the message appears.
 1. To follow other users, visit `https://test.example.com/follow` type in the name of the user you want to follow and your password. Press the "Send Follow Request" button.
 1. Check social media to see if the follow request came through.
+1. To read the messages that your server's inbox has received, visit `https://test.example.com/read`
 
 ## How this works
 
