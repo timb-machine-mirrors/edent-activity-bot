@@ -456,6 +456,7 @@ echo <<< HTML
 		<meta property="og:image" content="https://{$server}/banner.png">
 		<title>{$h1} {$realName}</title>
 		<style>
+			* { max-width: 100%; }
 			body { margin:0; padding: 0; font-family:sans-serif; }
 			@media screen and (max-width: 800px) { body { width: 100%; }}
 			@media screen and (min-width: 799px) { body { width: 800px; margin: 0 auto; }}
