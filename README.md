@@ -69,12 +69,14 @@ Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 * ✅ User can hide "Content Warning" text
 * ✅ User can receive Updates to messages
 * ✅ User can Announce / boost / repost an external post
+* ✅ User can see if a post is a reply
 * ✅ User can see if a post is a reply to them
 
 ### Not Working
 
 * ❌ See posts from Lemmy communities
 * ❌ See contents of Announced posts
+* ❌ Thread replies in context
 * ❌ Delete own post
 * ❌ Update own post
 * ❌ Receive Undo messages (Unfollow, delete post, remove Like, remove Announce)
