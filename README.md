@@ -50,3 +50,37 @@ I actively do *not* want you to use this code in production. It is not suitable 
 Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 
 > Any appearance of design in the Program is purely coincidental and should not in any way be mistaken for evidence of thoughtful software construction.
+
+## Features
+
+### Working
+
+* ✅ User can be followed
+* ✅ User can post messages to followers
+* ✅ User can post a message to a specific external account
+* ✅ User can post an image & alt text
+* ✅ User can follow, unfollow, block, and unblock external accounts
+* ✅ Server validates the HTTP Message Signatures of all incoming messages
+* ✅ Incoming messages are saved
+* ✅ User can read incoming messages (Create, Update, Announce, Like)
+* ✅ User can read the results of polls
+* ✅ User can see attached images, videos, audio
+* ✅ User can hide "Content Warning" text
+* ✅ User can receive Updates to messages
+* ✅ User can Announce / boost / repost an external post
+* ✅ User can see if a post is a reply to them
+
+### Not Working
+
+* ❌ See posts from Lemmy communities
+* ❌ See contents of Announced posts
+* ❌ Delete own post
+* ❌ Update own post
+* ❌ Receive Undo messages (Unfollow, delete post, remove Like, remove Announce)
+* ❌ Create Polls
+* ❌ Attach multiple images
+* ❌ Set focus point for images
+* ❌ Set sensitivity for images / blur
+* ❌ Set "Content Warning"
+* ❌ See external users' avatars, names, or other details
+* ❌ ...?
