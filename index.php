@@ -182,6 +182,11 @@
 		//	Number of users
 		$totalItems = count( $following_files );
 
+		//	Sort users by most recent first
+		usort( $following_files, function( $a, $b ) {
+			return filemtime($b) - filemtime($a);
+		});
+
 		//	Create a list of all accounts being followed
 		$items = array();
 		foreach ( $following_files as $following_file ) {
@@ -209,6 +214,11 @@
 		$follower_files = glob( $directories["followers"] . "/*.json" );
 		//	Number of users
 		$totalItems = count( $follower_files );
+
+		//	Sort users by most recent first
+		usort( $follower_files, function( $a, $b ) {
+			return filemtime($b) - filemtime($a);
+		});
 
 		//	Create a list of everyone being followed
 		$items = array();
@@ -1224,8 +1234,9 @@ HTML;
 		//	Create an ordered list
 		$orderedItems = [];
 		foreach ( $posts as $post ) {
+			$postData = json_decode( file_get_contents( $post ), true );
 			$orderedItems[] = array(
-				"type"   => "Create",
+				"type"   => $postData["type"],
 				"actor"  => "https://{$server}/{$username}",
 				"object" => "https://{$server}/{$post}"
 			);
