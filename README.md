@@ -63,6 +63,7 @@ Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 * ✅ User can follow, unfollow, block, and unblock external accounts
 * ✅ Server validates the HTTP Message Signatures of all incoming messages
 * ✅ Incoming messages are saved
+* ✅ Process Undo / Delete messages (Unfollow, delete post, remove Like, remove Announce)
 * ✅ User can read incoming messages (Create, Update, Announce, Like)
 * ✅ User can read the results of polls
 * ✅ User can see attached images, videos, audio
@@ -79,7 +80,6 @@ Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 * ❌ Thread replies in context
 * ❌ Delete own post
 * ❌ Update own post
-* ❌ Receive Undo messages (Unfollow, delete post, remove Like, remove Announce)
 * ❌ Create Polls
 * ❌ Attach multiple images
 * ❌ Set focus point for images
