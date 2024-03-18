@@ -1522,11 +1522,12 @@ HTML;
 		}
 
 		//	Is there a significant difference between the Date header and the published timestamp?
+		//	Two minutes chosen because Friendica is frequently more than a minute skewed
 		$published = $body["published"];
 		$publishedDatetime = new DateTime($published);
 		// Calculate the time difference in seconds
 		$timeDifference = abs( $publishedDatetime->getTimestamp() - $headerDatetime->getTimestamp() );
-		if ( $timeDifference > 60 ) { 
+		if ( $timeDifference > 120 ) { 
 			//	Write a log detailing the error
 			//	Filename for the log
 			$filename  = "{$timestamp}.{$type}.Signature.Time_Failure.txt";
