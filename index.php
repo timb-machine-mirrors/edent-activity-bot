@@ -1269,9 +1269,14 @@ HTML;
 		// Execute the cURL session
 		$urlJSON = curl_exec( $ch );
 
+		$status_code = curl_getinfo( $ch, CURLINFO_RESPONSE_CODE );
+
 		// Check for errors
-		if (curl_errno( $ch )) {
+		if ( curl_errno( $ch ) || $status_code == 404 ) {
 			// Handle cURL error
+			$timestamp = ( new DateTime() )->format( DATE_RFC3339_EXTENDED );
+			$error_message = curl_error( $ch ) . "\nURl: {$url}\nHeaders: " . json_encode( $headers );
+			file_put_contents( $directories["logs"] . "/{$timestamp}.Error.txt", $error_message );
 			die();
 		} 
 
