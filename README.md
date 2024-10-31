@@ -1,6 +1,26 @@
-# ActivityPub Server in a Single PHP File
+# ActivityBot - A Simple ActivityPub Bot Server in a Single PHP File
 
-This is a single PHP file - and an `.htaccess file` - which acts as an extremely basic ActivityPub server.
+This is a single PHP file - and an `.htaccess file` - which acts as an extremely basic ActivityPub server for running automated accounts.
+
+This bot can do the following:
+
+* 🔍 Be discovered on the Fediverse
+* 👉 Be followed by other accounts
+* 🚫 Be unfollowed by accounts
+* 📩 Send messages to the Fediverse
+* 🖼️ Attach an image & alt text to a message
+* 🕸️ Autolink URls, hashtags, and @ mentions
+
+That's it! Here's what it *doesn't* do:
+
+* ❌ Thread replies
+* ❌ Delete or update a post
+* ❌ Create Polls
+* ❌ Attach multiple images
+* ❌ Set focus point for images
+* ❌ Set sensitivity for images / blur
+* ❌ Set "Content Warning"
+* ❌ Accurate support for converting user's text to HTML
 
 ## Getting started
 
@@ -17,11 +37,10 @@ There are no tests, no checks, no security features, no formal verifications, no
 1. Go to Mastodon or other Fediverse site and search for your user: `@username@test.example.com`
 1. Follow your user.
 1. Check your `/data/logs/` directory to see if the follow request was received correctly.
-1. To post a message, visit `https://test.example.com/write` type in your message and password. Press the "Post Message" button.
+1. To post a message, run this on the command line:
+   * `curl -F 'password=your-password-here' -F'content=Testing! Visit https://example.com/ ! This post has a #hashtage and image including alt text' -F 'image=@banner.png' -F 'alt=A picture'  https://test.example.com/action/send`
 1. Check social media to see if the message appears.
-1. To follow other users, visit `https://test.example.com/follow` type in the name of the user you want to follow and your password. Press the "Send Follow Request" button.
-1. Check social media to see if the follow request came through.
-1. To read the messages that your server's inbox has received, visit `https://test.example.com/read`
+1. To read the messages that your server's has sent, visit `https://test.example.com/`
 
 ## How this works
 
@@ -53,42 +72,7 @@ Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 
 > Any appearance of design in the Program is purely coincidental and should not in any way be mistaken for evidence of thoughtful software construction.
 
-## Features
+## Feedback
 
-### Working
-
-* ✅ User can be followed
-* ✅ User can post messages to followers
-* ✅ User can post a message to a specific external account
-* ✅ User can post an image & alt text
-* ✅ User can post text which is converted into basic HTML (mentions, URls, hashtags)
-* ✅ User can follow, unfollow, block, and unblock external accounts
-* ✅ Server validates the HTTP Message Signatures of all incoming messages
-* ✅ Incoming messages are saved
-* ✅ Process Undo / Delete messages (Unfollow, delete post, remove Like, remove Announce)
-* ✅ User can read incoming messages (Create, Update, Announce, Like)
-* ✅ User can read the results of polls
-* ✅ User can see attached images, videos, audio
-* ✅ User can hide "Content Warning" text
-* ✅ User can receive Updates to messages
-* ✅ User can Announce / boost / repost an external post
-* ✅ User can see if a post is a reply
-* ✅ User can see if a post is a reply to them
-
-### Not Working
-
-* ❌ See posts from Lemmy communities
-* ❌ See contents of Announced posts
-* ❌ See posts from Threads.net users
-* ❌ Thread replies in context
-* ❌ Delete own post
-* ❌ Update own post
-* ❌ Create Polls
-* ❌ Attach multiple images
-* ❌ Set focus point for images
-* ❌ Set sensitivity for images / blur
-* ❌ Set "Content Warning"
-* ❌ See external users' avatars, names, or other details
-* ❌ Viewing all posts by user with a specific hashtag
-* ❌ Accurate support for converting user's text to HTML
-* ❌ ...?
+* Please raise issues at https://gitlab.com/edent/activity-bot/-/issues
+* Or contact me on Mastodon @edent@mastodon.social

@@ -9,7 +9,6 @@
 	*	The Actor can send messages to followers.
 	*	The message can have linkable URls, hashtags, and mentions.
 	*	An image and alt text can be attached to the message.
-	*	The Actor can follow, unfollow, block, and unblock remote accounts.
 	*	The Server saves logs about requests it receives and sends.
 	*	This code is NOT suitable for production use.
 	*	SPDX-License-Identifier: AGPL-3.0-or-later
@@ -21,7 +20,7 @@
 	//	Preamble: Set your details here
 	//	This is where you set up your account's name and bio.
 	//	You also need to provide a public/private keypair.
-	//	The posting page is protected with a password that also needs to be set here.
+	//	The posting endpoint is protected with a password that also needs to be set here.
 
 	//	Set up the Actor's information here, or in the .env file
 	$env = parse_ini_file('.env');
@@ -44,7 +43,7 @@
 	$server   = $_SERVER["SERVER_NAME"];	//	Do not change this!
 
 	//	Some requests require a User-Agent string.
-	define( "USERAGENT", "activitypub-single-php-file/0.0" );
+	define( "USERAGENT", "activitybot-single-php-file/0.0" );
 
 	//	Set up where to save logs, posts, and images.
 	//	You can change these directories to something more suitable if you like.
