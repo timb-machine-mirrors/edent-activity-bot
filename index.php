@@ -79,7 +79,7 @@
 			wk_nodeinfo(); //	Optional. Static.	
 		case "nodeinfo/2.1":
 			nodeinfo();    //	Optional. Static.
-			case rawurldecode( $username ):
+		case rawurldecode( $username ):
 		case "@" . rawurldecode( $username ):	//	Some software assumes usernames start with an `@`
 			username();    //	Mandatory. Static
 		case "following":
@@ -125,6 +125,18 @@
 	function username() {
 		global $username, $realName, $summary, $server, $key_public;
 
+		//	Was HTML requested?
+		//	If so, probably a browser. Redirect to homepage.
+		foreach (getallheaders() as $name => $value) {
+			if ("Accept" ==	$name) {
+					$accepts = explode( ",", $value );
+					if ( "text/html" == $accepts[0] ) {
+						header( "Location: https://{$server}/" );
+						die();	
+					}
+			}
+		}
+	
 		$user = array(
 			"@context" => [
 				"https://www.w3.org/ns/activitystreams",
