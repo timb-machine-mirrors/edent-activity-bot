@@ -517,7 +517,7 @@ echo <<< HTML
 				<p class="p-summary">{$summary}</p>
 				<p>Following: {$totalFollowing} | Followers: {$totalFollowers}</p>
 				<div class="about">
-					<p><a href="https://gitlab.com/edent/activity-bot/-/issues">This software is licenced under AGPL 3.0</a>.</p>
+					<p><a href="https://gitlab.com/edent/activity-bot/">This software is licenced under AGPL 3.0</a>.</p>
 					<p>This site is a basic <a href="https://www.w3.org/TR/activitypub/">ActivityPub</a> server designed to be <a href="https://shkspr.mobi/blog/2024/02/activitypub-server-in-a-single-file/">a lightweight educational tool</a>.</p>
 				</div>
 			</header>
