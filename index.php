@@ -95,6 +95,7 @@
 		case "/":         
 			view( "home" );// User interface for seeing what the user has posted.
 		default:
+			header("HTTP/1.1 404 Not Found");
 			die();
 	}
 
@@ -246,7 +247,10 @@
 		//	An accept request is cryptographically signed and POST'd back to the remote server.
 		if ( "Follow" == $inbox_type ) { 
 			//	Validate HTTP Message Signature
-			if ( !verifyHTTPSignature() ) { die(); }
+			if ( !verifyHTTPSignature() ) { 
+				header("HTTP/1.1 401 Unauthorized");
+				die(); 
+			}
 
 			//	Get the parameters
 			$follower_id    = $inbox_message["id"];    //	E.g. https://mastodon.social/(unique id)
@@ -296,6 +300,7 @@
 				 "Like"     == $inbox_type || 
 				 "Create"   == $inbox_type ||
 				 "Announce" == $inbox_type) { 
+					//	TODO: Better HTTP header
 				die(); 
 			}
 
@@ -512,7 +517,7 @@ echo <<< HTML
 				<p class="p-summary">{$summary}</p>
 				<p>Following: {$totalFollowing} | Followers: {$totalFollowers}</p>
 				<div class="about">
-					<p><a href="https://gitlab.com/edent/activitypub-single-php-file/">This software is licenced under AGPL 3.0</a>.</p>
+					<p><a href="https://gitlab.com/edent/activity-bot/-/issues">This software is licenced under AGPL 3.0</a>.</p>
 					<p>This site is a basic <a href="https://www.w3.org/TR/activitypub/">ActivityPub</a> server designed to be <a href="https://shkspr.mobi/blog/2024/02/activitypub-server-in-a-single-file/">a lightweight educational tool</a>.</p>
 				</div>
 			</header>
@@ -637,7 +642,11 @@ die();
 		global $password, $server, $username, $key_private, $directories;
 
 		//	Does the posted password match the stored password?
-		if( $password != $_POST["password"] ) { echo "Wrong password."; die(); }
+		if( $password != $_POST["password"] ) { 
+			header("HTTP/1.1 401 Unauthorized");
+			echo "Wrong password.";
+			die(); 
+		}
 		
 		//	Get the posted content
 		$content = $_POST["content"];
@@ -740,6 +749,7 @@ die();
 			header( "Location: https://{$server}/posts/{$guid}.json" );
 			die();	
 		} else {
+			header("HTTP/1.1 500 Internal Server Error");
 			echo "ERROR!";
 			die();
 		}
