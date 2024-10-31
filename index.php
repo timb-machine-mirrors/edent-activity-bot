@@ -91,16 +91,8 @@
 			inbox();       //	Mandatory.
 		case "outbox":    
 			outbox();      //	Optional. Dynamic.
-		case "write":
-			write();       //	User interface for writing posts.
 		case "action/send":      
 			send();        //	API for posting content to the Fediverse.
-		case "users":
-			users();       // User interface for (un)following & (un)blocking an external user.
-		case "action/users":
-			action_users();// API for following a user.
-		case "read":
-			view( "read" );// User interface for reading posts.
 		case "/":         
 			view( "home" );// User interface for seeing what the user has posted.
 		default:
@@ -139,7 +131,7 @@
 				"https://w3id.org/security/v1"
 			],
 			                       "id" => "https://{$server}/{$username}",
-			                     "type" => "Person",
+			                     "type" => "Application",
 			                "following" => "https://{$server}/following",
 			                "followers" => "https://{$server}/followers",
 			                    "inbox" => "https://{$server}/inbox",
@@ -297,29 +289,16 @@
 			//	Some servers are very chatty. They send lots of irrelevant messages.
 			//	Before even bothering to validate them, we can delete them.
 
-			//	This server doesn't handle Add, Remove, or Reject
+			//	This server doesn't handle Add, Remove, Reject, Favourite, Replies, Repost
 			//	See https://www.w3.org/wiki/ActivityPub/Primer
-			if ( "Add" == $inbox_type || "Remove" == $inbox_type || "Reject" == $inbox_type ) { 
+			if ( "Add"      == $inbox_type || 
+			     "Remove"   == $inbox_type || 
+				 "Reject"   == $inbox_type || 
+				 "Like"     == $inbox_type || 
+				 "Create"   == $inbox_type ||
+				 "Announce" == $inbox_type) { 
 				die(); 
 			}
-
-			//	Messages from accounts which aren't being followed.
-			//	Some servers send delete messages about users we don't follow.
-			//	Lemmy sends messages even after unfollowing or blocking a channel
-
-			//	Get a list of every account we follow
-			//	Get all the files 
-			$following_files = glob( $directories["following"] . "/*.json");
-			
-			//	Create a list of all accounts being followed
-			$following_ids = array();
-			foreach ( $following_files as $following_file ) {
-				$following = json_decode( file_get_contents( $following_file ), true );
-				$following_ids[] = $following["id"];
-			}
-
-			//	Is this from someone we follow?
-			in_array( $inbox_message["actor"], $following_ids ) ? $from_following = true: $from_following = false;
 
 			//	Get a list of every account following us
 			//	Get all the files 
@@ -335,19 +314,8 @@
 			//	Is this from someone following us?
 			in_array( $inbox_message["actor"], $followers_ids ) ? $from_follower = true: $from_follower = false;
 
-			//	Has the user has been specifically CC'd?
-			if ( isset( $inbox_message["cc"] ) ) {
-				if ( is_array( $inbox_message["cc"] ) ) {
-					$reply = in_array( "https://{$server}/{$username}", $inbox_message["cc"] );
-				} else {
-					$reply = ( "https://{$server}/{$username}" === $inbox_message["cc"] );
-				}
-			} else {
-				$reply = false;
-			}
-
 			//	As long as one of these is true, the server will process it
-			if ( !$reply && !$from_following && !$from_follower ) {
+			if ( !$from_follower ) {
 				//	Don't bother processing it at all.
 				die();
 			}
@@ -355,9 +323,11 @@
 			//	Validate HTTP Message Signature
 			if ( !verifyHTTPSignature() ) { die(); }
 
-			//	If this is an Undo, Delete, or Update message, try to process it
-			if ( "Undo" == $inbox_type || "Delete" == $inbox_type || "Update" == $inbox_type ) { 
+			//	If this is an Undo (Unfollow) try to process it
+			if ( "Undo" == $inbox_type ) { 
 				undo( $inbox_message ); 
+			} else {
+				die();
 			}
 		}
 		
@@ -485,17 +455,8 @@
 		global $username, $server, $realName, $summary, $directories;
 		$rawUsername = rawurldecode( $username );
 
-		//	What sort of viewable page is this?
-		switch ( $style ) {
-			case "home":
-				$h1 = "HomePage";
-				$directory = "posts";
-				break;
-			case "read":
-				$h1 = "InBox";
-				$directory = "inbox";
-				break;
-		}
+		$h1 = "HomePage";
+		$directory = "posts";
 		
 		//	Counters for followers, following, and posts
 		$follower_files  = glob( $directories["followers"] . "/*.json" );
@@ -559,13 +520,12 @@ echo <<< HTML
 			<ul>
 HTML;
 		//	Get all the files in the directory
-		$message_files = array_reverse( glob( $directories[$directory] . "/*.json") );
+		$message_files = array_reverse( glob( "posts" . "/*.json") );
+
 		//	There are lots of messages. The UI will only show 200.
-		//	However, there will be lots of duplicates, updates, etc.
-		//	This looks through the most recent 1,000
 		$message_files = array_slice( $message_files, 0, 1000 ); 
 
-		//	Loop through the messages:
+		//	Loop through the messages, get their conent:
 		//	Ensure messages are in the right order.
 		$messages_ordered = [];
 		foreach ( $message_files as $message_file ) {
@@ -573,218 +533,92 @@ HTML;
 			$file_parts = explode(".", $message_file );
 			$type = $file_parts[1];
 
-			//	Ignore any messages which aren't for display
-			if ( "Undo" == $type || "Delete" == $type ) { continue; }
-
 			//	Get the contents of the JSON 
 			$message = json_decode( file_get_contents( $message_file ), true );
 
-			//	Sometimes messages are received out of order.
-			//	This sorts them by their published time or, if there is none, the received time.
-			//	Use the timestamp of the message. If there is none, use the date in the filename
-			if ( isset( $message["published"] ) ) {
-				$published = $message["published"];
-			} else {
-				$segments = explode( "/", explode( "-", $message_file ?? "" )[0]);
-				$published_hexstamp = end( $segments );
-				$published_time = hexdec( $published_hexstamp );
-				$published = date( "c", $published_time );
+			$published = $message["published"];
 
-			}
 			//	Place in an array where the key is the timestamp
 			$messages_ordered[$published] = $message;
 		}
 
-		//	Sort with newest on top
-		krsort( $messages_ordered );
-		//	Only keep the most recent 200
-		$messages_ordered = array_slice( $messages_ordered, 0, 200 );
-	
 		//	HTML is *probably* sanitised by the sender. But let's not risk it, eh?
 		//	Using the allow-list from https://docs.joinmastodon.org/spec/activitypub/#sanitization
 		$allowed_elements = ["p", "span", "br", "a", "del", "pre", "code", "em", "strong", "b", "i", "u", "ul", "ol", "li", "blockquote"];
-		
 		//	Print the items in a list
-		foreach ( $messages_ordered as $published=>$message ) {
+		foreach ( $messages_ordered as $message ) {	
+			//	The object of this *is* the message
+			$object = $message;
 			
-			//	Received messages have an `object` which contains their data.
-			//	Sent messages *are* their data
-			if ( isset( $message["object"] ) ) {
-				$object = $message["object"];
-			} else {
-				$object = $message;
-			}
+			//	Get basic details
+			$id = $object["id"];
+			$published = $object["published"];
 
-			if ( isset( $object["id"] ) ) {
-				$id = $object["id"];
-				$publishedHTML  = "<a href=\"{$id}\">{$published}</a>";
-			} else {
-				$id = "";
-				$publishedHTML  = $published;
-			}
+			//	HTML for who wrote this
+			$publishedHTML  = "<a href=\"{$id}\">{$published}</a>";
+		
 			//	For displaying the post's information
 			$timeHTML  = "<time datetime=\"{$published}\" class=\"u-url\" rel=\"bookmark\">{$publishedHTML}</time>";
 
 			//	Get the actor who authored the message
-			if ( isset( $object["attributedTo"] ) ) {
-				$actor = $object["attributedTo"];
-			} else if ( isset( $message["actor"] ) ) {
-				//	Usually found in Like and Announce messages
-				$actor = $message["actor"];
-			} else {
-				//	Should never happen!
-				$actor = "https://example.com/anonymous";
-			}
+			$actor = $object["attributedTo"];
+			
 			//	Assume that what comes after the final `/` in the URl is the name
 			$actorArray    = explode( "/", $actor );
 			$actorName     = end( $actorArray );
 			$actorServer   = parse_url( $actor, PHP_URL_HOST );
 			$actorUsername = "@{$actorName}@{$actorServer}";
+			
 			//	Make i18n usernames readable and safe.
 			$actorName = htmlspecialchars( rawurldecode( $actorName ) );
 			$actorHTML = "<a href=\"$actor\">@{$actorName}</a>";
-
-			//	Buttons to interact with a message.
-			//	By default, just shows a "Follow User" button.
-			if ( "read" == $style ) {
-				$interactHTML = "<a href=\"/users?account=$actorUsername\">👤</a>  ";
-			} else {
-				$interactHTML = "";
-			}
-			
+	
 			//	What type of message is this?
 			$type = $message["type"];
 
-			//	Render the message according to type
-			if ( "Create" == $type || "Update" == $type || "Note" == $type ) {
-				//	Get the HTML content
-				//	There is a slight difference between the formatting of sent and received messages
-				if ( "Note" == $type ) {
-					$content = $message["content"];
-				} else {
-					//	If there is a content node
-					if ( isset ( $object["content"] ) ) {
-						$content = $object["content"];
-					} else {
-						//	Anything weird will just get dumped to screen
-						htmlspecialchars( print_r( $object, true ) );
-					}
-				}
-				//	Sanitise the HTML
-				$content = strip_tags( $content, $allowed_elements );
+			//	Get the HTML content
+			$content = $message["content"];
 
-				//	Is this a reply to something?
-				if ( isset( $object["inReplyTo"] ) ) {
-					$replyToURl = $object["inReplyTo"];
-					$replyTo = "in reply to <a href=\"{$replyToURl}\">$replyToURl</a>";
-				} else {
-					$replyTo = "";
-				}
+			//	Sanitise the HTML
+			$content = strip_tags( $content, $allowed_elements );
 
-				//	Has the user has been specifically CC'd?
-				if ( isset( $object["cc"] ) && is_array( $object["cc"] ) ) {
-					$reply = in_array( "https://{$server}/{$username}", $object["cc"] );
-				} else {
-					$reply = false;
-				}
+			//	Is there is a Content Warning?
+			if ( isset( $object["summary"] ) ) {
+				$summary = $object["summary"];
+				$summary = strip_tags( $summary, $allowed_elements );
+				//	Hide the content until the user interacts with it.
+				$content = "<details><summary>{$summary}</summary>{$content}</details>"; 
+			}
 
-				//	Is there is a Content Warning?
-				if ( isset( $object["summary"] ) ) {
-					$summary = $object["summary"];
-					$summary = strip_tags( $summary, $allowed_elements );
-					//	Hide the content until the user interacts with it.
-					$content = "<details><summary>{$summary}</summary>{$content}</details>"; 
-				}
+			//	Add any images
+			if ( isset( $object["attachment"] ) ) {
+				foreach ( $object["attachment"] as $attachment ) {						
+					//	Only use things which have a MIME Type set
+					if ( isset( $attachment["mediaType"] ) ) {
+						$mediaURl = $attachment["url"];
+						$mime = $attachment["mediaType"];
+						//	Use the first half of the MIME Type.
+						//	For example `image/png` or `video/mp4`
+						$mediaType = explode( "/", $mime )[0];
 
-				//	Is there a poll?
-				//	ActivityPub specification - https://www.w3.org/TR/activitystreams-vocabulary/#questions
-				//	Mastodon documentation - https://docs.joinmastodon.org/spec/activitypub/#Question
-				if ( isset( $object["oneOf"] ) ) {
-					$content .= "<h3>Poll Results:</h3>";
-					foreach ( $object["oneOf"] as $pollOption ) {
-						$pollOptionName  = htmlspecialchars( $pollOption["name"] );
-						$pollOptionValue = htmlspecialchars( $pollOption["replies"]["totalItems"] );
-
-						$content .= "{$pollOptionName}: $pollOptionValue<br>";
-					}
-				}
-				if ( isset( $object["anyOf"] ) ) {
-					$content .= "<h3>Poll Results</h3>";
-					foreach ( $object["anyOf"] as $pollOption ) {
-						$pollOptionName  = htmlspecialchars( $pollOption["name"] );
-						$pollOptionValue = htmlspecialchars( $pollOption["replies"]["totalItems"] );
-
-						$content .= "{$pollOptionName}: $pollOptionValue<br>";
-					}
-				}
-
-				//	Add any images
-				if ( isset( $object["attachment"] ) ) {
-					foreach ( $object["attachment"] as $attachment ) {						
-						//	Only use things which have a MIME Type set
-						if ( isset( $attachment["mediaType"] ) ) {
-							$mediaURl = $attachment["url"];
-							$mime = $attachment["mediaType"];
-							//	Use the first half of the MIME Type.
-							//	For example `image/png` or `video/mp4`
-							$mediaType = explode( "/", $mime )[0];
-
-							if ( "image" == $mediaType ) {
-								//	Get the alt text
-								isset( $attachment["name"] ) ? $alt = htmlspecialchars( $attachment["name"] ) : $alt = "";
-								$content .= "<img src='{$mediaURl}' alt='{$alt}'>";
-							} else if ( "video" == $mediaType ) {
-								$content .= "<video controls><source src='{$mediaURl}' type='{$mime}'></video>";
-							}else if ( "audio" == $mediaType ) {
-								$content .= "<audio controls src='{$mediaURl}' type='{$mime}'></audio>";
-							}
+						if ( "image" == $mediaType ) {
+							//	Get the alt text
+							isset( $attachment["name"] ) ? $alt = htmlspecialchars( $attachment["name"] ) : $alt = "";
+							$content .= "<img src='{$mediaURl}' alt='{$alt}'>";
+						} else if ( "video" == $mediaType ) {
+							$content .= "<video controls><source src='{$mediaURl}' type='{$mime}'></video>";
+						}else if ( "audio" == $mediaType ) {
+							$content .= "<audio controls src='{$mediaURl}' type='{$mime}'></audio>";
 						}
 					}
 				}
-
-				//	What sort of message is this?
-				switch ( $type ) {
-					case "Create":
-					case "Note":
-						$verb = "wrote";
-						break;
-					case "Update":
-						$verb = "updated";
-						break;
-					default:
-						$verb = "said";
-						break;
-				}
-
-				//	Add some interaction buttons
-				$interactHTML .= "<a href=\"/write?reply=$id\">↩️</a>  " .
-				                 "<a href=\"/write?announce=$id\">🔁</a>  " .
-				                 "<a href=\"/write?like=$id\">⚝</a>  ";
-
-				if ( $reply ) {
-					//	Highlight that this is a reply
-					$messageHTML = "<mark>{$timeHTML} {$actorHTML} {$verb} {$replyTo}:</mark> <blockquote class=\"e-content\">{$content}</blockquote>";
-				} else {
-					$messageHTML = "{$timeHTML} {$actorHTML} {$verb} {$replyTo}: <blockquote class=\"e-content\">{$content}</blockquote>";
-				}
-				
-			} else if ( "Follow" == $type ) {
-				$messageHTML = "<mark>{$timeHTML} {$actorHTML} followed you</mark>";
-			} else if ( "Like" == $type ) {
-				$object = $message["object"];
-				$objectHTML = "<a href=\"$object\">{$object}</a>";
-				$messageHTML = "{$timeHTML} {$actorHTML} liked {$objectHTML}";
-			} else if ( "Announce" == $type ) {
-				$object = $message["object"];
-				$objectHTML = "<a href=\"$object\">{$object}</a>";
-				$messageHTML = "{$timeHTML} {$actorHTML} boosted {$objectHTML}";
-			} else {
-				//	Not a message we're interested in displaying. Probably a delete or undo.
-				continue;
 			}
 
+			$verb = "posted";
+	
+			$messageHTML = "{$timeHTML} {$actorHTML} {$verb}: <blockquote class=\"e-content\">{$content}</blockquote>";
 			//	Display the message
-			echo "<li><article class=\"h-entry\">{$messageHTML}<br>{$interactHTML}</article></li>";
+			echo "<li><article class=\"h-entry\">{$messageHTML}<br></article></li>";
 		}
 echo <<< HTML
 			</ul>
@@ -795,84 +629,6 @@ HTML;
 die();
 	}
 	
-	// User Interface for Writing:
-	// This creates a basic HTML form. Type in your message and your password. It then POSTs the data to the `/action/send` endpoint.
-	function write() {
-		$send = "/action/send";
-
-		if ( isset( $_GET["announce"] ) && filter_var( $_GET["announce"], FILTER_VALIDATE_URL ) ) {
-			$announceURl = $_GET["announce"];
-		} else {
-			$announceURl = "";
-		}
-
-		if ( isset( $_GET["like"] ) && filter_var( $_GET["like"], FILTER_VALIDATE_URL ) ) {
-			$likeURl = $_GET["like"];
-		} else {
-			$likeURl = "";
-		}
-
-		if ( isset( $_GET["reply"] ) && filter_var( $_GET["reply"], FILTER_VALIDATE_URL ) ) {
-			$replyURl = $_GET["reply"];
-		} else {
-			$replyURl = "";
-		}
-echo <<< HTML
-<!DOCTYPE html>
-<html lang="en-GB">
-	<head>
-		<meta charset="UTF-8">
-		<title>Send Message</title>
-		<style>
-			*{font-family:sans-serif;font-size:1.1em;}
-		</style>
-	</head>
-	<body>
-		<fieldset>
-			<legend>Send a message</legend>
-			<form action="{$send}" method="post" enctype="multipart/form-data">
-				<input  type="hidden" id="type" name="type" value="Create">
-				<label   for="content">Your message:</label><br>
-				<textarea id="content"  name="content" rows="5" cols="32"></textarea><br>
-				<label   for="inReplyTo">Reply to URl:</label>
-				<input  type="url"      name="inReplyTo" id="inReplyTo" size="32" value="{$replyURl}"><br>
-				<label   for="image">Attach an image</label><br>
-				<input  type="file"     name="image" id="image" accept="image/*"><br>
-				<label   for="alt">Alt Text</label>
-				<input  type="text"     name="alt" id="alt" size="32" /><br>
-				<label   for="password">Password</label><br>
-				<input  type="password" name="password" id="password" size="32"><br><br>
-				<input  type="submit"  value="Post Message"> 
-			</form>
-		</fieldset>
-		<fieldset>
-			<legend>Like a post</legend>
-			<form action="{$send}" method="post" enctype="multipart/form-data">
-				<input  type="hidden" id="type" name="type" value="Like">
-				<label   for="postURl">URl of post to like:</label>
-				<input  type="url"      name="postURl" id="postURl" size="32" value="{$likeURl}"><br>
-				<label   for="password">Password</label><br>
-				<input  type="password" name="password" id="password" size="32"><br><br>
-				<input  type="submit"  value="Like the message"> 
-			</form>
-		</fieldset>
-		<fieldset>
-			<legend>Boost a post</legend>
-			<form action="{$send}" method="post" enctype="multipart/form-data">
-				<input  type="hidden" id="type" name="type" value="Announce">
-				<label   for="postURl">URl of post to boost:</label>
-				<input  type="url"      name="postURl" id="postURl" size="32" value="{$announceURl}"><br>
-				<label   for="password">Password</label><br>
-				<input  type="password" name="password" id="password" size="32"><br><br>
-				<input  type="submit"  value="Boost the Message"> 
-			</form>
-		</fieldset>
-	</body>
-</html>
-HTML;
-		die();
-	}	
-
 	//	Send Endpoint:
 	//	This takes the submitted message and checks the password is correct.
 	//	It reads all the followers' data in `data/followers`.
@@ -883,155 +639,104 @@ HTML;
 
 		//	Does the posted password match the stored password?
 		if( $password != $_POST["password"] ) { echo "Wrong password."; die(); }
+		
+		//	Get the posted content
+		$content = $_POST["content"];
 
-		//	What sort of message is being sent?
-		$type = $_POST["type"];
-
-		//	Likes and Announces have an identical message structure
-		if ( "Like" == $type || "Announce" == $type ) {
-			//	Was a URl sent?
-			if ( isset( $_POST["postURl"] ) && filter_var( $_POST["postURl"], FILTER_VALIDATE_URL ) ) {
-				$postURl = $_POST["postURl"];
-			} else {
-				echo "No valid URl sent.";
-				die();
-			}
-
-			if ( "Like" == $type ) {
-				//	The message will need to be sent to the inbox of the author of the message
-				$inbox_single = getInboxFromMessageURl( $postURl );
-			}
-
-			//	Outgoing Message ID
-			$guid = uuid();
-
-			//	Construct the Message
-			$message = [
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				"id"       => "https://{$server}/posts/{$guid}.json",
-				"type"     => $type,
-				"actor"    => "https://{$server}/{$username}",
-				"published"=> date( "c" ),
-				"object"   => $postURl
-			];
-
-			//	Announces are sent to an audience
-			//	The audience is public and it is sent to all followers
-			//	TODO: Let the original poster know we boosted them
-			if ( $type == "Announce" ) {
-				$message = array_merge( $message, 
-					array(
-						"to" => ["https://www.w3.org/ns/activitystreams#Public"],
-						"cc" => ["https://{$server}/followers"])
-				);
-			}
-
-			//	Construct the Note
-			//	This is for saving in the logs
-			$note = $message;
-
-		} else if ( $type == "Create" ) {
-			//	Get the posted content
-			$content = $_POST["content"];
-
-			//	Is this a reply?
-			if ( isset( $_POST["inReplyTo"] ) && filter_var( $_POST["inReplyTo"], FILTER_VALIDATE_URL ) ) {
-				$inReplyTo = $_POST["inReplyTo"];
-			} else {
-				$inReplyTo = null;
-			}
-
-			//	Process the content into HTML to get hashtags etc
-			list( "HTML" => $content, "TagArray" => $tags ) = process_content( $content );
-
-			//	Is there an image attached?
-			if ( isset( $_FILES['image']['tmp_name'] ) && ( "" != $_FILES['image']['tmp_name'] ) ) {
-				//	Get information about the image
-				$image      = $_FILES['image']['tmp_name'];
-				$image_info = getimagesize( $image );
-				$image_ext  = image_type_to_extension( $image_info[2] );
-				$image_mime = $image_info["mime"];
-
-				//	Files are stored according to their hash
-				//	A hash of "abc123" is stored in "/images/abc123.jpg"
-				$sha1 = sha1_file( $image );
-				$image_full_path = $directories["images"] . "/{$sha1}.{$image_ext}";
-
-				//	Move media to the correct location
-				move_uploaded_file( $image, $image_full_path );
-
-				//	Get the alt text
-				if ( isset( $_POST["alt"] ) ) {
-					$alt = $_POST["alt"];
-				} else {
-					$alt = "";
-				}
-
-				//	Construct the attachment value for the post
-				$attachment = array( [
-					"type"      => "Image",
-					"mediaType" => "{$image_mime}",
-					"url"       => "https://{$server}/{$image_full_path}",
-					"name"      => $alt
-				] );
-			} else {
-				$attachment = [];
-			}
-
-			//	Current time - ISO8601
-			$timestamp = date( "c" );
-
-			//	Outgoing Message ID
-			$guid = uuid();
-
-			//	Construct the Note
-			//	`contentMap` is used to prevent unnecessary "translate this post" pop ups
-			// hardcoded to English
-			$note = [
-				"@context"     => array(
-					"https://www.w3.org/ns/activitystreams"
-				),
-				"id"           => "https://{$server}/posts/{$guid}.json",
-				"type"         => "Note",
-				"published"    => $timestamp,
-				"attributedTo" => "https://{$server}/{$username}",
-				"inReplyTo"    => $inReplyTo,
-				"content"      => $content,
-				"contentMap"   => ["en" => $content],
-				"to"           => ["https://www.w3.org/ns/activitystreams#Public"],
-				"tag"          => $tags,
-				"attachment"   => $attachment
-			];
-
-			//	Construct the Message
-			//	The audience is public and it is sent to all followers
-			$message = [
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				"id"       => "https://{$server}/posts/{$guid}.json",
-				"type"     => "Create",
-				"actor"    => "https://{$server}/{$username}",
-				"to"       => [
-					"https://www.w3.org/ns/activitystreams#Public"
-				],
-				"cc"       => [
-					"https://{$server}/followers"
-				],
-				"object"   => $note
-			];
+		//	Is this a reply?
+		if ( isset( $_POST["inReplyTo"] ) && filter_var( $_POST["inReplyTo"], FILTER_VALIDATE_URL ) ) {
+			$inReplyTo = $_POST["inReplyTo"];
+		} else {
+			$inReplyTo = null;
 		}
+
+		//	Process the content into HTML to get hashtags etc
+		list( "HTML" => $content, "TagArray" => $tags ) = process_content( $content );
+
+		//	Is there an image attached?
+		if ( isset( $_FILES['image']['tmp_name'] ) && ( "" != $_FILES['image']['tmp_name'] ) ) {
+			//	Get information about the image
+			$image      = $_FILES['image']['tmp_name'];
+			$image_info = getimagesize( $image );
+			$image_ext  = image_type_to_extension( $image_info[2] );
+			$image_mime = $image_info["mime"];
+
+			//	Files are stored according to their hash
+			//	A hash of "abc123" is stored in "/images/abc123.jpg"
+			$sha1 = sha1_file( $image );
+			$image_full_path = $directories["images"] . "/{$sha1}.{$image_ext}";
+
+			//	Move media to the correct location
+			move_uploaded_file( $image, $image_full_path );
+
+			//	Get the alt text
+			if ( isset( $_POST["alt"] ) ) {
+				$alt = $_POST["alt"];
+			} else {
+				$alt = "";
+			}
+
+			//	Construct the attachment value for the post
+			$attachment = array( [
+				"type"      => "Image",
+				"mediaType" => "{$image_mime}",
+				"url"       => "https://{$server}/{$image_full_path}",
+				"name"      => $alt
+			] );
+		} else {
+			$attachment = [];
+		}
+
+		//	Current time - ISO8601
+		$timestamp = date( "c" );
+
+		//	Outgoing Message ID
+		$guid = uuid();
+
+		//	Construct the Note
+		//	`contentMap` is used to prevent unnecessary "translate this post" pop ups
+		// hardcoded to English
+		$note = [
+			"@context"     => array(
+				"https://www.w3.org/ns/activitystreams"
+			),
+			"id"           => "https://{$server}/posts/{$guid}.json",
+			"type"         => "Note",
+			"published"    => $timestamp,
+			"attributedTo" => "https://{$server}/{$username}",
+			"inReplyTo"    => $inReplyTo,
+			"content"      => $content,
+			"contentMap"   => ["en" => $content],
+			"to"           => ["https://www.w3.org/ns/activitystreams#Public"],
+			"tag"          => $tags,
+			"attachment"   => $attachment
+		];
+
+		//	Construct the Message
+		//	The audience is public and it is sent to all followers
+		$message = [
+			"@context" => "https://www.w3.org/ns/activitystreams",
+			"id"       => "https://{$server}/posts/{$guid}.json",
+			"type"     => "Create",
+			"actor"    => "https://{$server}/{$username}",
+			"to"       => [
+				"https://www.w3.org/ns/activitystreams#Public"
+			],
+			"cc"       => [
+				"https://{$server}/followers"
+			],
+			"object"   => $note
+		];
+		
 
 		//	Save the permalink
 		$note_json = json_encode( $note );
 		file_put_contents( $directories["posts"] . "/{$guid}.json", print_r( $note_json, true ) );
 
-		//	Is this message going to one user? (Usually a Like)
-		if ( isset( $inbox_single ) ) {
-			$messageSent = sendMessageToSingle( $inbox_single, $message );
-		} else {	//	Send to all the user's followers
-			$messageSent = sendMessageToFollowers( $message );
-		}
-
-		//	Render the JSON so the user can see the POST has worked
+		//	Send to all the user's followers
+		$messageSent = sendMessageToFollowers( $message );
+	
+		//	Return the JSON so the user can see the POST has worked
 		if ( $messageSent ) {
 			header( "Location: https://{$server}/posts/{$guid}.json" );
 			die();	
@@ -1040,6 +745,7 @@ HTML;
 			die();
 		}
 	}
+
 
 	//	POST a signed message to a single inbox
 	function sendMessageToSingle( $inbox, $message ) {
@@ -1321,164 +1027,6 @@ HTML;
 		echo json_encode( $outbox );
 		die();
 	}
-
-	//	This creates a UI for the user to follow another user
-	function users() {
-		if ( isset( $_GET["account"] ) ) {
-			$accountURl = htmlspecialchars( $_GET["account"] );
-		} else {
-			$accountURl = "";
-		}
-		echo <<< HTML
-<!DOCTYPE html>
-<html lang="en-GB">
-	<head>
-		<meta charset="UTF-8">
-		<title>Follow</title>
-		<style>
-			*{font-family:sans-serif;font-size:1.1em;}
-		</style>
-	</head>
-	<body>
-		<form action="/action/users" method="post" enctype="multipart/form-data">
-			<label   for="user">User:</label>
-			<input  name="user" id="user" type="text" size="32" placeholder="@user@example.com" value="{$accountURl}"><br>
-			<label   for="action">action</label><br>
-			<select name="action" id="action">
-				<option value="">--Please choose an option--</option>
-				<option value="Follow">Follow</option>
-				<option value="Unfollow">Unfollow</option>
-				<option value="Block">Block</option>
-				<option value="Unblock">Unblock</option>
-			</select><br>
-			<label   for="password">Password</label><br>
-			<input  name="password" id="password" type="password" size="32"><br>
-			<input  type="submit"  value="Send User Request"> 
-		</form>
-	</body>
-</html>
-HTML;
-		die();
-	}
-
-	//	This receives a request to follow an external user
-	//	It looks up the external user's details
-	//	Then it sends a follow request
-	// If the request is accepted, it saves the details in `data/following/` as a JSON file
-	function action_users() {
-		global $password, $server, $username, $key_private, $directories;
-
-		//	Does the posted password match the stored password?
-		if( $password != $_POST["password"] ) { echo "Wrong Password!"; die(); }
-
-		//	Get the posted content
-		$user   = $_POST["user"];
-		$action = $_POST["action"];
-
-		//	Is this a valid action?
-		if ( match( $action ) {
-			"Follow", "Unfollow", "Block", "Unblock" => false,
-			default => true,
-		} ) {
-			//	Discard it, no further processing.
-			echo "{$action} not supported";
-			die();
-		}
-
-		//	Split the user (@user@example.com) into username and server
-		list( , $follow_name, $follow_server ) = explode( "@", $user );
-
-		//	Get the Webfinger
-		//	This request does not always need to be signed, but safest to do so anyway.
-		$webfingerURl  = "https://{$follow_server}/.well-known/webfinger?resource=acct:{$follow_name}@{$follow_server}";
-		$webfinger = getDataFromURl( $webfingerURl );
-
-		//	Get the link to the user
-		foreach( $webfinger["links"] as $link ) {
-			if ( "self" == $link["rel"] ) {
-				$profileURl = $link["href"];
-			}
-		}
-		if ( !isset( $profileURl ) ) { echo "No profile" . print_r( $webfinger, true ); die(); }
-		
-		//	Get the user's details
-		$profileData = getDataFromURl( $profileURl );
-
-		// Get the user's inbox
-		$profileInbox = $profileData["inbox"];
-
-		//	Create a user request
-		$guid = uuid();
-
-		//	Different user actions have subtly different messages to send.
-		if ( "Follow" == $action ) {
-			$message = [
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				"id"       => "https://{$server}/{$guid}",
-				"type"     => "Follow",
-				"actor"    => "https://{$server}/{$username}",
-				"object"   => $profileURl
-			];
-		} else if ( "Unfollow" == $action ) {
-			$message = [
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				"id"       => "https://{$server}/{$guid}",
-				"type"     => "Undo",
-				"actor"    => "https://{$server}/{$username}",
-				"object"   => array(
-					//"id" => null,	//	Should be the original ID if possible, but not necessary https://www.w3.org/wiki/ActivityPub/Primer/Referring_to_activities
-					"type" => "Follow",
-					"actor" => "https://{$server}/{$username}",
-					"object" => $profileURl
-			  )
-			];
-		} else if ( "Block" == $action ) {
-			$message = [
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				"id"       => "https://{$server}/{$guid}",
-				"type"     => "Block",
-				"actor"    => "https://{$server}/{$username}",
-				"object"   =>  $profileURl,
-				"to"       =>  $profileURl
-			];
-		} else if ( "Unblock" == $action ) {
-			$message = [
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				"id"       => "https://{$server}/{$guid}",
-				"type"     => "Undo",
-				"actor"    => "https://{$server}/{$username}",
-				"object"   => array(
-					//"id" => null,	//	Should be the original ID if possible, but not necessary https://www.w3.org/wiki/ActivityPub/Primer/Referring_to_activities
-					"type" => "Block",
-					"actor" => "https://{$server}/{$username}",
-					"object" => $profileURl
-			  )
-			];
-		}
-
-		// Sign & send the request
-		sendMessageToSingle( $profileInbox, $message );
-
-		if ( "Follow" == $action ) {
-			//	Save the user's details
-			$following_filename = urlencode( $profileURl );
-			file_put_contents( $directories["following"] . "/{$following_filename}.json", json_encode( $profileData ) );
-
-			//	Render the JSON so the user can see the POST has worked
-			header( "Location: https://{$server}/data/following/" . urlencode( $following_filename ) . ".json" );
-		} else if ( "Block" == $action || "Unfollow" == $action ) {
-			//	Delete the user if they exist in the following directory.
-			$following_filename = urlencode( $profileURl );
-			unlink( $directories["following"] . "/{$following_filename}.json" );
-
-			//	Let the user know it worked
-			echo "{$user} {$action}ed!";
-		} else if ( "Unblock" == $action ) {
-			//	Let the user know it worked
-			echo "{$user} {$action}ed!";
-		}
-		die();
-	} 
 
 	//	Verify the signature sent with the message.
 	//	This is optional
