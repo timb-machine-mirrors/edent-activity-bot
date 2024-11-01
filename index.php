@@ -26,8 +26,10 @@
 	$env = parse_ini_file('.env');
 	//	Edit these:
 	$username = rawurlencode( $env["USERNAME"] );	//	Type the @ username that you want. Do not include an "@". 
-	$realName = $env["REALNAME"];	//	This is the user's "real" name.
-	$summary  = $env["SUMMARY"];	//	This is the bio of your user.
+	$realName = $env["REALNAME"];	//	The bot's "real" name.
+	$summary  = $env["SUMMARY"];	//	The bio of your bot.
+	$birthday = $env["BIRTHDAY"];   //	The "joined" date of your bot.
+	                                //	Must be in RFC3339 format. 2024-02-29T12:34:56Z
 
 	//	Generate locally or from https://cryptotools.net/rsagen
 	//	Newlines must be replaced with "\n"
@@ -63,8 +65,8 @@
 
 	// Get the information sent to this server
 	$input       = file_get_contents( "php://input" );
-	$body        = json_decode( $input,true );
-	$bodyData    = print_r( $body,     true );
+	$body        = json_decode( $input, true );
+	$bodyData    = print_r( $body,      true );
 	
 	//	If the root has been requested, manually set the path to `/`
 	!empty( $_GET["path"] ) ? $path = $_GET["path"] : $path = "/";
@@ -123,7 +125,7 @@
 	//	User:
 	//	Requesting `example.com/username` returns a JSON document with the user's information.
 	function username() {
-		global $username, $realName, $summary, $server, $key_public;
+		global $username, $realName, $summary, $birthday, $server, $key_public;
 
 		//	Was HTML requested?
 		//	If so, probably a browser. Redirect to homepage.
@@ -154,7 +156,7 @@
 			                      "url" => "https://{$server}/{$username}",
 			"manuallyApprovesFollowers" =>  false,
 			             "discoverable" =>  true,
-			                "published" => "2024-02-29T12:34:56Z",
+			                "published" => "{$birthday}",
 			"icon" => [
 				     "type" => "Image",
 				"mediaType" => "image/png",
@@ -328,7 +330,7 @@
 			}
 
 			//	Is this from someone following us?
-			in_array( $inbox_message["actor"], $followers_ids ) ? $from_follower = true: $from_follower = false;
+			$from_follower = in_array( $inbox_message["actor"], $followers_ids );
 
 			//	As long as one of these is true, the server will process it
 			if ( !$from_follower ) {
