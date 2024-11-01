@@ -30,6 +30,8 @@
 	$summary  = $env["SUMMARY"];	//	The bio of your bot.
 	$birthday = $env["BIRTHDAY"];   //	The "joined" date of your bot.
 	                                //	Must be in RFC3339 format. 2024-02-29T12:34:56Z
+	$language = $env["LANGUAGE"];	//	 This is the primary human language used by your bot.
+	                                //	Must be a 2 letter ISO 639-1 code
 
 	//	Generate locally or from https://cryptotools.net/rsagen
 	//	Newlines must be replaced with "\n"
@@ -131,11 +133,11 @@
 		//	If so, probably a browser. Redirect to homepage.
 		foreach (getallheaders() as $name => $value) {
 			if ("Accept" ==	$name) {
-					$accepts = explode( ",", $value );
-					if ( "text/html" == $accepts[0] ) {
-						header( "Location: https://{$server}/" );
-						die();	
-					}
+				$accepts = explode( ",", $value );
+				if ( "text/html" == $accepts[0] ) {
+					header( "Location: https://{$server}/" );
+					die();	
+				}
 			}
 		}
 	
@@ -255,7 +257,7 @@
 		$inbox_message = $body;
 		$inbox_type = $inbox_message["type"];
 
-		//	This inbox only sends responses to follow requests.
+		//	This inbox only sends responses to follow / unfollow requests.
 		//	A remote server sends the inbox a follow request which is a JSON file saying who they are.
 		//	The details of the remote user's server is saved to a file so that future messages can be delivered to the follower.
 		//	An accept request is cryptographically signed and POST'd back to the remote server.
@@ -310,17 +312,17 @@
 			//	See https://www.w3.org/wiki/ActivityPub/Primer
 			if ( "Add"      == $inbox_type || 
 			     "Remove"   == $inbox_type || 
-				 "Reject"   == $inbox_type || 
-				 "Like"     == $inbox_type || 
-				 "Create"   == $inbox_type ||
-				 "Announce" == $inbox_type) { 
-					//	TODO: Better HTTP header
+			     "Reject"   == $inbox_type || 
+			     "Like"     == $inbox_type || 
+			     "Create"   == $inbox_type ||
+			     "Announce" == $inbox_type ) { 
+				//	TODO: Better HTTP header
 				die(); 
 			}
 
 			//	Get a list of every account following us
 			//	Get all the files 
-			$followers_files = glob( $directories["followers"] . "/*.json");
+			$followers_files = glob( $directories["followers"] . "/*.json" );
 			
 			//	Create a list of all accounts being followed
 			$followers_ids = array();
@@ -358,9 +360,9 @@
 	}
 
 	//	Unique ID:
-	// Every message sent should have a unique ID. 
-	// This can be anything you like. Some servers use a random number.
-	// I prefer a date-sortable string.
+	//	Every message sent should have a unique ID. 
+	//	This can be anything you like. Some servers use a random number.
+	//	I prefer a date-sortable string.
 	function uuid( $message = null) {
 		//	UUIDs that this server *sends* will be [timestamp]-[random]
 		//	65e99ab4-5d43-f074-b43e-463f9c5cf05c
@@ -388,9 +390,9 @@
 	}
 
 	//	Headers:
-	// Every message that your server sends needs to be cryptographically signed with your Private Key.
-	// This is a complicated process.
-	// Please read https://blog.joinmastodon.org/2018/07/how-to-make-friends-and-verify-requests/ for more information.
+	//	Every message that your server sends needs to be cryptographically signed with your Private Key.
+	//	This is a complicated process.
+	//	Please read https://blog.joinmastodon.org/2018/07/how-to-make-friends-and-verify-requests/ for more information.
 	function generate_signed_headers( $message, $host, $path, $method ) {
 		global $server, $username, $key_private;
 	
@@ -548,7 +550,7 @@ HTML;
 		$messages_ordered = [];
 		foreach ( $message_files as $message_file ) {
 			//	Split the filename
-			$file_parts = explode(".", $message_file );
+			$file_parts = explode( ".", $message_file );
 			$type = $file_parts[1];
 
 			//	Get the contents of the JSON 
@@ -644,7 +646,7 @@ echo <<< HTML
 	</body>
 </html>
 HTML;
-die();
+		die();
 	}
 	
 	//	Send Endpoint:
@@ -653,7 +655,7 @@ die();
 	//	It constructs a list of shared inboxes and unique inboxes.
 	//	It sends the message to every server that is following this account.
 	function send() {
-		global $password, $server, $username, $key_private, $directories;
+		global $password, $server, $username, $key_private, $directories, $language;
 
 		//	Does the posted password match the stored password?
 		if( $password != $_POST["password"] ) { 
@@ -717,7 +719,7 @@ die();
 
 		//	Construct the Note
 		//	`contentMap` is used to prevent unnecessary "translate this post" pop ups
-		// hardcoded to English
+		//	Hardcoded to English
 		$note = [
 			"@context"     => array(
 				"https://www.w3.org/ns/activitystreams"
@@ -728,7 +730,7 @@ die();
 			"attributedTo" => "https://{$server}/{$username}",
 			"inReplyTo"    => $inReplyTo,
 			"content"      => $content,
-			"contentMap"   => ["en" => $content],
+			"contentMap"   => ["{$language}" => $content],
 			"to"           => ["https://www.w3.org/ns/activitystreams#Public"],
 			"tag"          => $tags,
 			"attachment"   => $attachment
