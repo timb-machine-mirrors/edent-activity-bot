@@ -77,3 +77,37 @@ Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 
 * Please raise issues at https://gitlab.com/edent/activity-bot/-/issues
 * Or contact me on Mastodon @edent@mastodon.social
+
+## FAQs
+
+### Why doesn't this store replies?
+
+Moderation is hard. When someone replies to you, they store data on your server. That's fine if the data is "LOL! Cool post!" but it is bad if it is "Here is a link to buy an illegal substance http://..."
+
+Do you want to check every message you've received to make sure you're not being a vector for spam?
+
+What happens if someone posts something clearly illegal to your server and then calls the cops on you?
+
+### Will this scale if I have ten thousand followers?
+
+Dunno. Try it and find out.  If your bot is ridiculously popular, you may want to find a better piece of software to host it.
+
+### Why doesn't it support this very important feature that I want?
+
+Because you haven't sent a Pull Request.
+
+I'm not magic. I'm just one person building small tools. I'm happy to help you understand the code I've written but, if you want something in this world, you have to build it yourself.
+
+## How do I run multiple bots with this?
+
+You don't. Every bot needs its own domain name.
+
+This is a *deliberate* choice. Let each bot have its own space on the Internet.
+
+I don't want you to go and buy lots of new domains - you should create free subdomains.
+
+### Why is this built in PHP rather than...?
+
+Because I hate you and want you to suffer.
+
+But, more specifically, because *everything* supports PHP. You can FTP these files onto any host and be guaranteed they'll run.  People don't want to faff around with an NPM install, or setting up a Python VENV.
