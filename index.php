@@ -81,6 +81,8 @@
 			webfinger();   //	Mandatory. Static.
 		case ".well-known/nodeinfo":
 			wk_nodeinfo(); //	Optional. Static.	
+		case ".well-known/host-meta":
+			meta(); //	Optional? Static.
 		case "nodeinfo/2.1":
 			nodeinfo();    //	Optional. Static.
 		case rawurldecode( $username ):
@@ -467,6 +469,21 @@
 		}
 
 		return $headers;
+	}
+
+	// Mastodon .well-known/host-meta
+	function meta() {
+		global $server;
+
+		header('Content-Type: application/xrd+xml');
+
+echo <<< XML
+<?xml version="1.0" encoding="UTF-8"?>
+<XRD xmlns="http://docs.oasis-open.org/ns/xri/xrd-1.0">
+  <Link rel="lrdd" template="https://{$server}/.well-known/webfinger?resource={uri}"/>
+</XRD>
+XML;
+		die();	
 	}
 
 	// User Interface for Homepage.
