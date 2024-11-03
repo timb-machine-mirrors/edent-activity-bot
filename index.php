@@ -773,6 +773,7 @@ HTML;
 
 
 	//	POST a signed message to a single inbox
+	//	Used for sending Accept messages to follow requests
 	function sendMessageToSingle( $inbox, $message ) {
 		global $directories;
 
