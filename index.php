@@ -871,6 +871,12 @@ HTML;
 	
 			//	Generate the signed headers
 			$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
+
+			$timestamp = ( new DateTime() )->format( DATE_RFC3339_EXTENDED );
+			file_put_contents( 
+				$directories["logs"] . "/{$timestamp}.Sent.txt", 
+				var_export( $headers, true ) . "\n" . json_encode( $message ) 
+			);
 		
 			//	POST the message and header to the requester's inbox
 			$ch = curl_init( $inbox );		
