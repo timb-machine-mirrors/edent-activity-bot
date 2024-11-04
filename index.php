@@ -30,8 +30,10 @@
 	$summary  = $env["SUMMARY"];	//	The bio of your bot.
 	$birthday = $env["BIRTHDAY"];   //	The "joined" date of your bot.
 	                                //	Must be in RFC3339 format. 2024-02-29T12:34:56Z
-	$language = $env["LANGUAGE"];	//	 This is the primary human language used by your bot.
+	$language = $env["LANGUAGE"];	//	This is the primary human language used by your bot.
 	                                //	Must be a 2 letter ISO 639-1 code
+	$oldName  = $env["OLD_NAME"];	//	To transfer followers from an old account, enter the full account URl.
+	                                //	For example 'https://example.social/users/username'  
 
 	//	Generate locally or from https://cryptotools.net/rsagen
 	//	Newlines must be replaced with "\n"
@@ -129,7 +131,7 @@
 	//	User:
 	//	Requesting `example.com/username` returns a JSON document with the user's information.
 	function username() {
-		global $username, $realName, $summary, $birthday, $server, $key_public;
+		global $username, $realName, $summary, $birthday, $oldName, $server, $key_public;
 
 		//	Was HTML requested?
 		//	If so, probably a browser. Redirect to homepage.
@@ -141,6 +143,12 @@
 					die();	
 				}
 			}
+		}
+
+		if ( "" != $oldName ) {
+			$aka = [ "{$oldName}" ];
+		} else {
+			$aka = [];
 		}
 	
 		$user = array(
@@ -161,6 +169,7 @@
 			"manuallyApprovesFollowers" =>  false,
 			             "discoverable" =>  true,
 			                "published" => "{$birthday}",
+			              "alsoKnownAs" => $aka,
 			"icon" => [
 				     "type" => "Image",
 				"mediaType" => "image/png",

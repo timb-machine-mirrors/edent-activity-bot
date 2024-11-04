@@ -10,6 +10,7 @@ This bot can do the following:
 * 📩 Send messages to the Fediverse
 * 🖼️ Attach an image & alt text to a message
 * 🕸️ Autolink URls, hashtags, and @ mentions
+* 🚚 Move followers from an old account
 * 🔏 Verify cryptographic signatures
 
 That's it! Here's what it *doesn't* do:
