@@ -42,7 +42,7 @@ There are no tests, no checks, no security features, no formal verifications, no
 1. To post a message, run this on the command line:
    * `curl -X POST -F 'password=your-password-here' -F $'content=Testing!\nVisit https://example.com/ !\nThis post has a #hashtag and image including alt text' -F 'image=@banner.png' -F 'alt=A picture'  https://test.example.com/action/send`
    * Or use this in Python
-   * ```python
+```python
 import requests
 files = { "image": open("banner.png", "rb") }
 data = { "password": "your-password-here", "content": "Yet another test\nWith an image!", "alt": "A picture" }
