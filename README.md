@@ -40,7 +40,14 @@ There are no tests, no checks, no security features, no formal verifications, no
 1. Follow your user.
 1. Check your `/data/logs/` directory to see if the follow request was received correctly.
 1. To post a message, run this on the command line:
-   * `curl -X POST -F 'password=your-password-here' -F $'content=Testing!\nVisit https://example.com/ !\n\nThis post has a #hashtage and image including alt text' -F 'image=@banner.png' -F 'alt=A picture'  https://test.example.com/action/send`
+   * `curl -X POST -F 'password=your-password-here' -F $'content=Testing!\nVisit https://example.com/ !\nThis post has a #hashtag and image including alt text' -F 'image=@banner.png' -F 'alt=A picture'  https://test.example.com/action/send`
+   * Or use this in Python
+   * ```python
+import requests
+files = { "image": open("banner.png", "rb") }
+data = { "password": "your-password-here", "content": "Yet another test\nWith an image!", "alt": "A picture" }
+r = requests.post("https://test.example.com/action/send", data=data, files=files)
+```
 1. Check social media to see if the message appears.
 1. To read the messages that your server's has sent, visit `https://test.example.com/`
 
