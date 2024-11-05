@@ -12,9 +12,11 @@ This bot can do the following:
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 🚚 Move followers from an old account
 * 🔏 Verify cryptographic signatures
+* 🪵 Log sent messages and error.
 
 That's it! Here's what it *doesn't* do:
 
+* ❌ Receive messages (other than follows and unfollows)
 * ❌ Thread replies
 * ❌ Delete or update a post
 * ❌ Create Polls
