@@ -714,7 +714,7 @@ HTML;
 			//	Files are stored according to their hash
 			//	A hash of "abc123" is stored in "/images/abc123.jpg"
 			$sha1 = sha1_file( $image );
-			$image_full_path = $directories["images"] . "/{$sha1}.{$image_ext}";
+			$image_full_path = $directories["images"] . "/{$sha1}{$image_ext}";
 
 			//	Move media to the correct location
 			move_uploaded_file( $image, $image_full_path );
