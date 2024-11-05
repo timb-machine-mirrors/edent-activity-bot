@@ -61,7 +61,6 @@ r = requests.post("https://test.example.com/action/send", data=data, files=files
 * Log files are saved as .txt in the `/data/logs` directory.
 * Post files are saved as .json in the `/posts` directory.
 * Details of accounts who follow you are saved as .json in the `/data/followers` directory.
-* Details of accounts who you follow are saved as .json in the `/data/following` directory.
 * Messages sent to your inbox are saved as .json in the `/data/inbox` directory.
 * This has sloppy support for sending posts with linked #hashtags, https:// URls, and @ mentions.
 * HTTP Message Signatures are verified.
@@ -87,7 +86,7 @@ Please take note of [CRAPL v0](https://matt.might.net/articles/crapl/):
 ## Feedback
 
 * Please raise issues at https://gitlab.com/edent/activity-bot/-/issues
-* Or contact me on Mastodon @edent@mastodon.social
+* Or contact me on Mastodon `@edent@mastodon.social`
 
 ## FAQs
 
