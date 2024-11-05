@@ -17,6 +17,7 @@ This bot can do the following:
 That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows and unfollows)
+* ❌ Send private messages
 * ❌ Thread replies
 * ❌ Delete or update a post
 * ❌ Create Polls
