@@ -820,9 +820,8 @@ HTML;
 
 		//	Check for errors
 		if( curl_errno( $ch ) ) {
-			$timestamp = ( new DateTime() )->format( DATE_RFC3339_EXTENDED );
 			$error_message = curl_error( $ch ) . "\ninbox: {$inbox}\nmessage: " . json_encode($message);
-			file_put_contents( $directories["logs"] . "/{$timestamp}.Error.txt", $error_message );
+			save_log( "Error", $error_message );
 			return false;
 		}
 		curl_close( $ch );
@@ -872,12 +871,8 @@ HTML;
 			//	Generate the signed headers
 			$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
 
-			$timestamp = ( new DateTime() )->format( DATE_RFC3339_EXTENDED );
-			file_put_contents( 
-				$directories["logs"] . "/{$timestamp}.Sent.txt", 
-				var_export( $headers, true ) . "\n" . json_encode( $message ) 
-			);
-		
+			save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message )  );
+			
 			//	POST the message and header to the requester's inbox
 			$ch = curl_init( $inbox );		
 			curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
@@ -1038,9 +1033,8 @@ HTML;
 		// Check for errors
 		if ( curl_errno( $ch ) || $status_code == 404 ) {
 			// Handle cURL error
-			$timestamp = ( new DateTime() )->format( DATE_RFC3339_EXTENDED );
 			$error_message = curl_error( $ch ) . "\nURl: {$url}\nHeaders: " . json_encode( $headers );
-			file_put_contents( $directories["logs"] . "/{$timestamp}.Error.txt", $error_message );
+			save_log( "Error", $error_message );
 			die();
 		} 
 
@@ -1107,13 +1101,13 @@ HTML;
 		if ( !isset( $headers["date"] ) ) { 
 			//	No date set
 			//	Filename for the log
-			$filename  = "{$timestamp}.{$type}.Signature.Date_Failure.txt";
+			$filename  = "{$type}.Signature.Date_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory
-			file_put_contents( $directories["logs"] . "/{$filename}", 
-				"Original Body:\n"    . print_r( $body, true )       . "\n\n" .
-				"Original Headers:\n" . print_r( $headers, true )    . "\n\n"			
-			);
+			$message =  "Original Body:\n"    . print_r( $body, true )       . "\n\n" .
+			            "Original Headers:\n" . print_r( $headers, true )    . "\n\n";
+
+			save_log( $filename, $message );
 			return null; 
 		}
 		$dateHeader = $headers["date"];
@@ -1127,15 +1121,15 @@ HTML;
 		if ( $timeDifference > 3600 ) { 
 			//	Write a log detailing the error
 			//	Filename for the log
-			$filename  = "{$timestamp}.{$type}.Signature.Delay_Failure.txt";
+			$filename  = "{$type}.Signature.Delay_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory
-			file_put_contents( $directories["logs"] . "/{$filename}", 
+			$message =  
 				"Header Date:\n"      . print_r( $dateHeader, true ) . "\n" .
 				"Server Date:\n"      . print_r( $currentDatetime->format('D, d M Y H:i:s T'), true ) ."\n" .
 				"Original Body:\n"    . print_r( $body, true )       . "\n\n" .
-				"Original Headers:\n" . print_r( $headers, true )    . "\n\n"
-			);
+				"Original Headers:\n" . print_r( $headers, true )    . "\n\n";
+			save_log( $filename, $message );
 			return false; 
 		}
 
@@ -1148,15 +1142,16 @@ HTML;
 		if ( $timeDifference > 120 ) { 
 			//	Write a log detailing the error
 			//	Filename for the log
-			$filename  = "{$timestamp}.{$type}.Signature.Time_Failure.txt";
+			$filename  = "{$type}.Signature.Time_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory
-			file_put_contents( $directories["logs"] . "/{$filename}", 
+			$message = 
 				"Header Date:\n"      . print_r( $dateHeader, true ) . "\n" .
 				"Published Date:\n"   . print_r( $publishedDatetime->format('D, d M Y H:i:s T'), true ) ."\n" .
 				"Original Body:\n"    . print_r( $body, true )       . "\n\n" .
-				"Original Headers:\n" . print_r( $headers, true )    . "\n\n"
-			);
+				"Original Headers:\n" . print_r( $headers, true )    . "\n\n";
+			
+			save_log( $filename, $message );
 			return false; 
 		}
 
@@ -1185,14 +1180,15 @@ HTML;
 		//	Does our calculation match what was sent?
 		if ( !( $digestCalculated == $digestHash ) ) { 
 			//	Write a log detailing the error
-			$filename  = "{$timestamp}.{$type}.Signature.Digest_Failure.txt";
+			$filename  = "{$type}.Signature.Digest_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory
-			file_put_contents( $directories["logs"] . "/{$filename}", 
+			$message = 
 				"Original Input:\n"    . print_r( $input, true )    . "\n" .
 				"Original Digest:\n"   . print_r( $digestString, true ) . "\n" .
-				"Calculated Digest:\n" . print_r( $digestCalculated, true ) . "\n"
-			);
+				"Calculated Digest:\n" . print_r( $digestCalculated, true ) . "\n";
+
+			save_log( $filename, $message );
 			return false; 
 		}
 
@@ -1244,17 +1240,18 @@ HTML;
 
 		if ( $publicKey != $actorPublicKey ) {	
 			//	Filename for the log
-			$filename  = "{$timestamp}.{$type}.Signature.Mismatch_Failure.txt";
+			$filename  = "{$type}.Signature.Mismatch_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory
-			file_put_contents( $directories["logs"] . "/{$filename}", 
+			$message = 
 				"Original Body:\n"              . print_r( $body, true )             . "\n\n" .
 				"Original Headers:\n"           . print_r( $headers, true )          . "\n\n" .
 				"Signature Headers:\n"          . print_r( $signatureHeaders, true ) . "\n\n" .
 				"publicKeyURL:\n"               . print_r( $publicKeyURL, true )     . "\n\n" .
 				"publicKey:\n"                  . print_r( $publicKey, true )        . "\n\n" .
-				"actorPublicKey:\n"             . print_r( $actorPublicKey, true )   . "\n"
-			);
+				"actorPublicKey:\n"             . print_r( $actorPublicKey, true )   . "\n";
+
+			save_log( $filename, $message );
 			return false;
 		}
 		
@@ -1291,7 +1288,7 @@ HTML;
 		$filename  = "{$timestamp}.{$type}.Signature.". json_encode( $verified ) . ".txt";
 
 		//	Save headers and request data to the timestamped file in the logs directory
-		file_put_contents( $directories["logs"] . "/{$filename}", 
+		$message =
 			"Original Body:\n"              . print_r( $body, true )             . "\n\n" .
 			"Original Headers:\n"           . print_r( $headers, true )          . "\n\n" .
 			"Signature Headers:\n"          . print_r( $signatureHeaders, true ) . "\n\n" .
@@ -1299,9 +1296,8 @@ HTML;
 			"Calculated algorithm:\n"       . print_r( $algorithm, true )        . "\n\n" .
 			"publicKeyURL:\n"               . print_r( $publicKeyURL, true )     . "\n\n" .
 			"publicKey:\n"                  . print_r( $publicKey, true )        . "\n\n" .
-			"actorPublicKey:\n"             . print_r( $actorPublicKey, true )   . "\n"
-		);
-
+			"actorPublicKey:\n"             . print_r( $actorPublicKey, true )   . "\n";
+		save_log( $filename, $message );
 		return $verified;
 	}
 
@@ -1423,6 +1419,22 @@ HTML;
 				break;
 			}
 		}
+	}
+
+	function save_log( $type, $message ) {
+		global $directories;
+
+		//	UUIDs that this server *saves* will be [timestamp]-[type]
+		//	6e779797e49e7a-Error.txt
+
+		//	Hex representation of the high-precision timestamp
+		$filename = sprintf( "%14x", hrtime(true) ) . "-" . $type;
+
+		file_put_contents( 
+			$directories["logs"] . "/{$filename}.txt", 
+			$message
+		);
+
 	}
 
 //	"One to stun, two to kill, three to make sure"
