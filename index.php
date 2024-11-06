@@ -45,6 +45,12 @@
 
 	/** No need to edit anything below here. But please go exploring! **/
 
+	//	Uncomment these headers if you want to run conformance tests using
+	//	https://socialweb.coop/activitypub/actor/tester/
+	// header('Access-Control-Allow-Origin: *');
+	// header("Access-Control-Allow-Headers: accept, content-type");
+	// header("Vary: Origin");
+
 	//	Internal data
 	$server   = $_SERVER["SERVER_NAME"];	//	Do not change this!
 
@@ -1049,6 +1055,12 @@ HTML;
 	function outbox() {
 		global $server, $username, $directories;
 
+		//	Messages cannot be posted here
+		if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+			header("HTTP/1.1 401 Unauthorized");
+			die(); 
+		}		
+
 		//	Get all posts
 		$posts = array_reverse( glob( $directories["posts"] . "/*.json") );
 		//	Number of posts
@@ -1285,7 +1297,7 @@ HTML;
 		}
 	
 		//	Filename for the log
-		$filename  = "{$timestamp}.{$type}.Signature.". json_encode( $verified ) . ".txt";
+		$filename  = "{$type}.Signature.". json_encode( $verified );
 
 		//	Save headers and request data to the timestamped file in the logs directory
 		$message =
