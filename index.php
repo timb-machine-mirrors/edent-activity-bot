@@ -866,6 +866,9 @@ HTML;
 		//	This makes it more efficient to send many simultaneous messages
 		$mh = curl_multi_init();
 
+		//	Arrays to store individual responses
+		$responses = [];
+
 		//	Loop through all the inboxes of the followers
 		//	Each server needs its own cURL handle
 		//	Each POST to an inbox needs to be signed separately
@@ -882,6 +885,7 @@ HTML;
 			//	POST the message and header to the requester's inbox
 			$ch = curl_init( $inbox );		
 			curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
+			curl_setopt( $ch, CURLOPT_HEADER,         true );	//	See whether the request was successful
 			curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, "POST" );
 			curl_setopt( $ch, CURLOPT_POSTFIELDS,     json_encode( $message ) );
 			curl_setopt( $ch, CURLOPT_HTTPHEADER,     $headers );
@@ -894,6 +898,21 @@ HTML;
 		//	Execute the multi-handle
 		do {
 			$status = curl_multi_exec( $mh, $active );
+
+			//	Use curl_multi_info_read to see completed requests
+			while ( $info = curl_multi_info_read( $mh ) ) {
+				//	Get the handle of the completed request
+				$ch = $info["handle"];
+
+				//	Store the response for this handle
+				//	Use the URL as the array key
+				$responses[ curl_getinfo($ch, CURLINFO_EFFECTIVE_URL) ] = http_headers_to_array( curl_multi_getcontent( $ch ) );
+
+				//	Remove and close the handle
+				curl_multi_remove_handle( $mh, $ch );
+				curl_close( $ch );
+			}
+
 			if ( $active ) {
 				curl_multi_select( $mh );
 			}
@@ -901,6 +920,9 @@ HTML;
 
 		//	Close the multi-handle
 		curl_multi_close( $mh );
+
+		//	Save what happened
+		save_log( "Responses", json_encode( $responses, JSON_PRETTY_PRINT ) );
 
 		return true;
 	}
@@ -1449,6 +1471,25 @@ HTML;
 
 	}
 
+	function http_headers_to_array( $content ) {
+		$headers = [];
+
+		//	Split by newline
+		$lines = explode( "\r\n", trim( $content ));
+		
+		foreach ( $lines as $line ) {
+			//	HTTP status line doesn't have a colon
+			if ( stripos( $line, "HTTP/" ) === 0) {
+				$headers["Status"] = $line;
+			} else {
+				$parts = explode( ":", $line, 2 );
+				if ( count( $parts ) == 2) {
+					$headers[trim( $parts[0] )] = trim( $parts[1] );
+				}
+			}
+		}
+		return $headers;
+	}
 //	"One to stun, two to kill, three to make sure"
 die();
 die();
