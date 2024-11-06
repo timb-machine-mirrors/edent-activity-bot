@@ -26,6 +26,7 @@ That's it! Here's what it *doesn't* do:
 * ❌ Set sensitivity for images / blur
 * ❌ Set "Content Warning"
 * ❌ Accurate support for converting user's text to HTML
+* ❌ Cannot be discovered by Lemmy instances
 
 ## Getting started
 

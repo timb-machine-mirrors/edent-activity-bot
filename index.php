@@ -97,9 +97,9 @@
 		case "@" . rawurldecode( $username ):	//	Some software assumes usernames start with an `@`
 			username();    //	Mandatory. Static
 		case "following":
-			following();   //	Mandatory. Can be static or dynamic.
+			following();          //	Mandatory. Can be static or dynamic.
 		case "followers":
-			followers();   //	Mandatory. Can be static or dynamic.
+			followers( $path );   //	Mandatory. Can be static or dynamic.
 		case "inbox":
 			inbox();       //	Mandatory.
 		case "outbox":    
@@ -223,7 +223,7 @@
 		$following = array(
 			  "@context" => "https://www.w3.org/ns/activitystreams",
 			        "id" => "https://{$server}/following",
-			      "type" => "Collection",
+			      "type" => "OrderedCollection",
 			"totalItems" => $totalItems,
 			     "items" => $items
 		);
@@ -253,13 +253,46 @@
 			$items[] = $following["id"];
 		}
 
+		//	Which page, if any, has been requested
+		if ( !isset($_GET["page"]) ) {
+			//	No page, so show the link to the pagination
+			$followers = array(
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				      "id" => "https://{$server}/followers",
+				    "type" => "OrderedCollection",
+			  "totalItems" => $totalItems,
+				   "first" => "https://{$server}/followers?page=1"
+			);
+			header( "Content-Type: application/activity+json" );
+			echo json_encode( $followers );
+			die();
+		} else {
+			$page = (int)$_GET["page"];
+		}
+
+		//	Pagination 
+		$batchSize = 10;
+		$batches = array_chunk( $items, $batchSize );
+		$followers_batch = $batches[$page - 1];
+
 		$followers = array(
-			  "@context" => "https://www.w3.org/ns/activitystreams",
-			        "id" => "https://{$server}/followers",
-			      "type" => "Collection",
-			"totalItems" => $totalItems,
-			     "items" => $items
+			"@context" => "https://www.w3.org/ns/activitystreams",
+			      "id" => "https://{$server}/followers?page={$page}",
+			    "type" => "OrderedCollectionPage",
+		  "totalItems" => $totalItems,
+		      "partOf" => "https://{$server}/followers",
+		"orderedItems" => $followers_batch
 		);
+
+		//	Next and Prev pagination links if necessary
+		if ( $page < sizeof( $batches ) ) {
+			$followers["next"] =  "https://{$server}/followers?page=" . $page + 1;
+		}
+
+		if ( $page > 1 ) {
+			$followers["prev"] =  "https://{$server}/followers?page=" . $page - 1;
+		}
+
 		header( "Content-Type: application/activity+json" );
 		echo json_encode( $followers );
 		die();
@@ -751,7 +784,6 @@ HTML;
 
 		//	Construct the Note
 		//	`contentMap` is used to prevent unnecessary "translate this post" pop ups
-		//	Hardcoded to English
 		$note = [
 			"@context"     => array(
 				"https://www.w3.org/ns/activitystreams"
