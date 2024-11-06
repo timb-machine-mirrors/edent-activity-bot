@@ -862,68 +862,77 @@ HTML;
 			}
 		}
 
-		//	Prepare to use the multiple cURL handle
-		//	This makes it more efficient to send many simultaneous messages
-		$mh = curl_multi_init();
+		//	Some instances of cURL won't work with large numbers of URls.
+		//	This splits the resquests into chunks.
+		//	Larger numbers will send quicker, but lower numbers are more reliable.
+		$batchSize = 15;
+		$batches = array_chunk($inboxes, $batchSize);
 
-		//	Arrays to store individual responses
-		$responses = [];
-
-		//	Loop through all the inboxes of the followers
-		//	Each server needs its own cURL handle
-		//	Each POST to an inbox needs to be signed separately
-		foreach ( $inboxes as $inbox ) {
-			
-			$inbox_host  = parse_url( $inbox, PHP_URL_HOST );
-			$inbox_path  = parse_url( $inbox, PHP_URL_PATH );
+		foreach ($batches as $batch) {
 	
-			//	Generate the signed headers
-			$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
+			//	Prepare to use the multiple cURL handle
+			//	This makes it more efficient to send many simultaneous messages
+			$mh = curl_multi_init();
 
-			save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message )  );
-			
-			//	POST the message and header to the requester's inbox
-			$ch = curl_init( $inbox );		
-			curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
-			curl_setopt( $ch, CURLOPT_HEADER,         true );	//	See whether the request was successful
-			curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, "POST" );
-			curl_setopt( $ch, CURLOPT_POSTFIELDS,     json_encode( $message ) );
-			curl_setopt( $ch, CURLOPT_HTTPHEADER,     $headers );
-			curl_setopt( $ch, CURLOPT_USERAGENT,      USERAGENT );
+			//	Arrays to store individual responses
+			$responses = [];
 
-			//	Add the handle to the multi-handle
-			curl_multi_add_handle( $mh, $ch );
+			//	Loop through all the inboxes of the followers
+			//	Each server needs its own cURL handle
+			//	Each POST to an inbox needs to be signed separately
+			foreach ( $batch as $inbox ) {
+				
+				$inbox_host  = parse_url( $inbox, PHP_URL_HOST );
+				$inbox_path  = parse_url( $inbox, PHP_URL_PATH );
+		
+				//	Generate the signed headers
+				$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
+
+				//	Save a record of what will be sent
+				save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message )  );
+				
+				//	POST the message and header to the requester's inbox
+				$ch = curl_init( $inbox );		
+				curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
+				curl_setopt( $ch, CURLOPT_HEADER,         true );	//	See whether the request was successful
+				curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, "POST" );
+				curl_setopt( $ch, CURLOPT_POSTFIELDS,     json_encode( $message ) );
+				curl_setopt( $ch, CURLOPT_HTTPHEADER,     $headers );
+				curl_setopt( $ch, CURLOPT_USERAGENT,      USERAGENT );
+
+				//	Add the handle to the multi-handle
+				curl_multi_add_handle( $mh, $ch );
+			}
+
+			//	Execute the multi-handle
+			do {
+				$status = curl_multi_exec( $mh, $active );
+
+				//	Use curl_multi_info_read to see completed requests
+				while ( $info = curl_multi_info_read( $mh ) ) {
+					//	Get the handle of the completed request
+					$ch = $info["handle"];
+
+					//	Store the response for this handle
+					//	Use the URL as the array key
+					$responses[ curl_getinfo($ch, CURLINFO_EFFECTIVE_URL) ] = http_headers_to_array( curl_multi_getcontent( $ch ) );
+
+					//	Remove and close the handle
+					curl_multi_remove_handle( $mh, $ch );
+					curl_close( $ch );
+				}
+
+				if ( $active ) {
+					curl_multi_select( $mh );
+				}
+			} while ( $active && $status == CURLM_OK );
+
+			//	Close the multi-handle
+			curl_multi_close( $mh );
+
+			//	Save what happened in each batch
+			save_log( "Responses", json_encode( $responses, JSON_PRETTY_PRINT ) );
 		}
-
-		//	Execute the multi-handle
-		do {
-			$status = curl_multi_exec( $mh, $active );
-
-			//	Use curl_multi_info_read to see completed requests
-			while ( $info = curl_multi_info_read( $mh ) ) {
-				//	Get the handle of the completed request
-				$ch = $info["handle"];
-
-				//	Store the response for this handle
-				//	Use the URL as the array key
-				$responses[ curl_getinfo($ch, CURLINFO_EFFECTIVE_URL) ] = http_headers_to_array( curl_multi_getcontent( $ch ) );
-
-				//	Remove and close the handle
-				curl_multi_remove_handle( $mh, $ch );
-				curl_close( $ch );
-			}
-
-			if ( $active ) {
-				curl_multi_select( $mh );
-			}
-		} while ( $active && $status == CURLM_OK );
-
-		//	Close the multi-handle
-		curl_multi_close( $mh );
-
-		//	Save what happened
-		save_log( "Responses", json_encode( $responses, JSON_PRETTY_PRINT ) );
-
 		return true;
 	}
 
