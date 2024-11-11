@@ -762,8 +762,7 @@ HTML;
 			$profileInbox = $details["inbox"];
 			$to = $details["profile"];
 			$cc = null;
-			//	TODO - this currently overwrites all tags
-			$tags = array( "type" => "Mention", "href" => $to, "name" => $dm_name );
+			$tags[] = array( "type" => "Mention", "href" => $to, "name" => $dm_name );
 		} else {
 			//	This is a public message
 			$to = "https://www.w3.org/ns/activitystreams#Public";
@@ -1666,7 +1665,7 @@ HTML;
 		// Sign & send the request
 		sendMessageToSingle( $profileInbox, $message );
 
-		//	TODO - unfollow should delete file
+		//	TODO: - unfollow should delete file
 		if ( "Follow" == $action ) {
 			//	Save the user's details
 			$following_filename = urlencode( $profileURl );
