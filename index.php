@@ -106,6 +106,8 @@
 			outbox();      //	Optional. Dynamic.
 		case "action/send":      
 			send();        //	API for posting content to the Fediverse.
+		case "action/users":      
+			action_users();      //	API for interacting with Fediverse users.
 		case "/":         
 			view( "home" );// User interface for seeing what the user has posted.
 		default:
@@ -854,7 +856,7 @@ HTML;
 		curl_setopt( $ch, CURLOPT_POSTFIELDS,     json_encode( $message ) );
 		curl_setopt( $ch, CURLOPT_HTTPHEADER,     $headers );
 		curl_setopt( $ch, CURLOPT_USERAGENT,      USERAGENT );
-		curl_exec( $ch );
+		$response = curl_exec( $ch );
 
 		//	Check for errors
 		if( curl_errno( $ch ) ) {
@@ -862,6 +864,7 @@ HTML;
 			save_log( "Error", $error_message );
 			return false;
 		}
+		save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message ) . "\n\n" . 	$response );
 		curl_close( $ch );
 		return true;
 	}
@@ -1495,6 +1498,140 @@ HTML;
 			}
 		}
 	}
+
+	//	This receives a request to do something with an external user
+	//	It looks up the external user's details
+	//	Then it sends a follow / unfollow / block / unblock request
+	//	If the follow request is accepted, it saves the details in `data/following/` as a JSON file
+	function action_users() {
+		global $password, $server, $username, $key_private, $directories;
+
+		//	Does the posted password match the stored password?
+		if( $password != $_POST["password"] ) { echo "Wrong Password!"; die(); }
+
+		//	Get the posted content
+		$user   = $_POST["user"];
+		$action = $_POST["action"];
+
+		//	Is this a valid action?
+		if ( match( $action ) {
+			"Follow", "Unfollow", "Block", "Unblock" => false,
+			default => true,
+		} ) {
+			//	Discard it, no further processing.
+			echo "{$action} not supported";
+			die();
+		}
+
+		//	Split the user (@user@example.com) into username and server
+		list( , $follow_name, $follow_server ) = explode( "@", $user );
+
+		//	Get the Webfinger
+		//	This request does not always need to be signed, but safest to do so anyway.
+		$webfingerURl  = "https://{$follow_server}/.well-known/webfinger?resource=acct:{$follow_name}@{$follow_server}";
+		$webfinger = getDataFromURl( $webfingerURl );
+
+		//	Get the link to the user
+		//	The WebFinger *may* contain a link to the user's Inbox or Shared Inbox
+		$profileInbox = null;
+		foreach( $webfinger["links"] as $link ) {
+			if ( "inbox" == $link["rel"] ) {
+				$profileInbox = $link["href"];
+			}
+			if ( "sharedInbox" == $link["rel"] ) {
+				$profileInbox = $link["href"];
+			}
+			if ( "self" == $link["rel"] ) {
+				$profileURl = $link["href"];
+			}
+		}
+
+		//	Get the user's details
+		$profileData = getDataFromURl( $profileURl );
+
+		//	No inbox found directly.
+		//	Try looking it up in the profile.
+		if ( !isset( $profileInbox ) ) {
+			//	No inbox and no profile? Something has gone wrong!
+			if ( !isset( $profileURl ) ) { echo "No profile" . print_r( $webfinger, true ); die(); }
+
+			// Get the user's inbox
+			$profileInbox = $profileData["inbox"];
+		}
+
+		//	Create a user request
+		$guid = uuid();
+
+		//	Different user actions have subtly different messages to send.
+		if ( "Follow" == $action ) {
+			$message = [
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				"id"       => "https://{$server}/{$guid}",
+				"type"     => "Follow",
+				"actor"    => "https://{$server}/{$username}",
+				"object"   => $profileURl
+			];
+		} else if ( "Unfollow" == $action ) {
+			$message = [
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				"id"       => "https://{$server}/{$guid}",
+				"type"     => "Undo",
+				"actor"    => "https://{$server}/{$username}",
+				"object"   => array(
+					//"id" => null,	//	Should be the original ID if possible, but not necessary https://www.w3.org/wiki/ActivityPub/Primer/Referring_to_activities
+					"type" => "Follow",
+					"actor" => "https://{$server}/{$username}",
+					"object" => $profileURl
+			  )
+			];
+		} else if ( "Block" == $action ) {
+			$message = [
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				"id"       => "https://{$server}/{$guid}",
+				"type"     => "Block",
+				"actor"    => "https://{$server}/{$username}",
+				"object"   =>  $profileURl,
+				"to"       =>  $profileURl
+			];
+		} else if ( "Unblock" == $action ) {
+			$message = [
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				"id"       => "https://{$server}/{$guid}",
+				"type"     => "Undo",
+				"actor"    => "https://{$server}/{$username}",
+				"object"   => array(
+					//"id" => null,	//	Should be the original ID if possible, but not necessary https://www.w3.org/wiki/ActivityPub/Primer/Referring_to_activities
+					"type" => "Block",
+					"actor" => "https://{$server}/{$username}",
+					"object" => $profileURl
+			  )
+			];
+		}
+
+		// Sign & send the request
+		sendMessageToSingle( $profileInbox, $message );
+
+		//	TODO - unfollow should delete file
+		if ( "Follow" == $action ) {
+			//	Save the user's details
+			$following_filename = urlencode( $profileURl );
+			file_put_contents( $directories["following"] . "/{$following_filename}.json", json_encode( $profileData ) );
+
+			//	Render the JSON so the user can see the POST has worked
+			header( "Location: https://{$server}/data/following/" . urlencode( $following_filename ) . ".json" );
+		} else if ( "Block" == $action || "Unfollow" == $action ) {
+			//	Delete the user if they exist in the following directory.
+			$following_filename = urlencode( $profileURl );
+			unlink( $directories["following"] . "/{$following_filename}.json" );
+
+			//	Let the user know it worked
+			echo "{$user} {$action}ed!";
+		} else if ( "Unblock" == $action ) {
+			//	Let the user know it worked
+			echo "{$user} {$action}ed!";
+		}
+		die();
+	} 
 
 	function save_log( $type, $message ) {
 		global $directories;

@@ -10,16 +10,17 @@ This bot can do the following:
 * 📩 Send messages to the Fediverse
 * 🖼️ Attach an image & alt text to a message
 * 🕸️ Autolink URls, hashtags, and @ mentions
+* 👈 Follow, Unfollow, Block, and Unblock other accounts
 * 🚚 Move followers from an old account
 * 🔏 Verify cryptographic signatures
-* 🪵 Log sent messages and error.
+* 🪵 Log sent messages and errors
 
 That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows and unfollows)
 * ❌ Send private messages
 * ❌ Thread replies
-* ❌ Delete or update a post
+* ❌ Delete or update posts
 * ❌ Create Polls
 * ❌ Attach multiple images
 * ❌ Set focus point for images
@@ -34,6 +35,8 @@ This is designed to be a lightweight educational tool to show you the basics of 
 
 There are no tests, no checks, no security features, no formal verifications, no containers, no gods, no masters.
 
+### Set Up
+
 1. Edit the `index.php` file to add a username, password, and keypair.
    * If you prefer, you can rename `.env.example` to `.env` and place the details in there.
 1. Upload `index.php` and `.htaccess` to the *root* directory of your domain. For example `test.example.com/`. It will not work in a subdirectory.
@@ -43,6 +46,9 @@ There are no tests, no checks, no security features, no formal verifications, no
 1. Go to Mastodon or other Fediverse site and search for your user: `@username@test.example.com`
 1. Follow your user.
 1. Check your `/data/logs/` directory to see if the follow request was received correctly.
+
+### Post a message
+
 1. To post a message, run this on the command line:
    * `curl -X POST -F 'password=your-password-here' -F $'content=Testing!\nVisit https://example.com/ !\nThis post has a #hashtag and image including alt text' -F 'image=@banner.png' -F 'alt=A picture'  https://test.example.com/action/send`
    * Or use this in Python
@@ -52,8 +58,20 @@ files = { "image": open("banner.png", "rb") }
 data = { "password": "your-password-here", "content": "Yet another test\nWith an image!", "alt": "A picture" }
 r = requests.post("https://test.example.com/action/send", data=data, files=files)
 ```
+
+### Check it has worked
+
 1. Check social media to see if the message appears.
 1. To read the messages that your server's has sent, visit `https://test.example.com/`
+
+### Follow an account
+
+1. To post a message:
+```python
+import requests
+data = { "password": "your-password-here", "action": "Follow", "user": "@name@example.com" }
+r = requests.post("https://test.example.com/action/users", data=data)
+```
 
 ## How this works
 
