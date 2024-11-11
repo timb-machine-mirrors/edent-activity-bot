@@ -34,6 +34,8 @@
 	                                //	Must be a 2 letter ISO 639-1 code
 	$oldName  = $env["OLD_NAME"];	//	To transfer followers from an old account, enter the full account URl.
 	                                //	For example 'https://example.social/users/username'  
+	$atproto  = $env["DID"];        //	To set a BSky handle. For example 'did:plc:abc123'
+	                                //	See https://atproto.com/specs/handle#handle-resolution  
 
 	//	Generate locally or from https://cryptotools.net/rsagen
 	//	Newlines must be replaced with "\n"
@@ -91,6 +93,8 @@
 			wk_nodeinfo(); //	Optional. Static.	
 		case ".well-known/host-meta":
 			meta(); //	Optional? Static.
+		case ".well-known/atproto-did":
+			atproto(); //	Optional https://atproto.com/specs/handle#handle-resolution.
 		case "nodeinfo/2.1":
 			nodeinfo();    //	Optional. Static.
 		case rawurldecode( $username ):
@@ -636,6 +640,13 @@ HTML;
 		foreach ( $messages_ordered as $message ) {	
 			//	The object of this *is* the message
 			$object = $message;
+
+			//	Is this a Direct Messsage?
+			$to = $object["to"];
+			if ( $to[0] != "https://www.w3.org/ns/activitystreams#Public" ) {
+				//	Don't display it to the public
+				continue;
+			}
 			
 			//	Get basic details
 			$id = $object["id"];
@@ -733,6 +744,8 @@ HTML;
 		
 		//	Get the posted content
 		$content = $_POST["content"];
+		//	Process the content into HTML to get hashtags etc
+		list( "HTML" => $content, "TagArray" => $tags ) = process_content( $content );
 
 		//	Is this a reply?
 		if ( isset( $_POST["inReplyTo"] ) && filter_var( $_POST["inReplyTo"], FILTER_VALIDATE_URL ) ) {
@@ -741,8 +754,22 @@ HTML;
 			$inReplyTo = null;
 		}
 
-		//	Process the content into HTML to get hashtags etc
-		list( "HTML" => $content, "TagArray" => $tags ) = process_content( $content );
+		//	Is this a Direct Message?
+		//	https://seb.jambor.dev/posts/understanding-activitypub/#direct-messages
+		if ( isset( $_POST["DM"] ) ) {
+			$dm_name = $_POST["DM"];
+			$details = getUserDetails( $dm_name );
+			$profileInbox = $details["inbox"];
+			$to = $details["profile"];
+			$cc = null;
+			//	TODO - this currently overwrites all tags
+			$tags = array( "type" => "Mention", "href" => $to, "name" => $dm_name );
+		} else {
+			//	This is a public message
+			$to = "https://www.w3.org/ns/activitystreams#Public";
+			$cc = "https://{$server}/followers";
+		}
+
 
 		//	Is there an image attached?
 		if ( isset( $_FILES['image']['tmp_name'] ) && ( "" != $_FILES['image']['tmp_name'] ) ) {
@@ -797,7 +824,7 @@ HTML;
 			"inReplyTo"    => $inReplyTo,
 			"content"      => $content,
 			"contentMap"   => ["{$language}" => $content],
-			"to"           => ["https://www.w3.org/ns/activitystreams#Public"],
+			"to"           => [$to],
 			"tag"          => $tags,
 			"attachment"   => $attachment
 		];
@@ -809,12 +836,8 @@ HTML;
 			"id"       => "https://{$server}/posts/{$guid}.json",
 			"type"     => "Create",
 			"actor"    => "https://{$server}/{$username}",
-			"to"       => [
-				"https://www.w3.org/ns/activitystreams#Public"
-			],
-			"cc"       => [
-				"https://{$server}/followers"
-			],
+			"to"       => [$to],
+			"cc"       => [$cc],
 			"object"   => $note
 		];
 		
@@ -823,8 +846,13 @@ HTML;
 		$note_json = json_encode( $note );
 		file_put_contents( $directories["posts"] . "/{$guid}.json", print_r( $note_json, true ) );
 
-		//	Send to all the user's followers
-		$messageSent = sendMessageToFollowers( $message );
+		//	Send the message either publicly or privately
+		if ( $cc == null ) {
+			$messageSent = sendMessageToSingle( $profileInbox, $message );
+		} else {
+			//	Send to all the user's followers
+			$messageSent = sendMessageToFollowers( $message );
+		}
 	
 		//	Return the JSON so the user can see the POST has worked
 		if ( $messageSent ) {
@@ -1440,6 +1468,16 @@ HTML;
 		die();
 	}
 
+	//	Set the username for BSky accounts
+	//	It is looked up with `example.com/.well-known/atproto-did`
+	//	See https://atproto.com/specs/handle#handle-resolution
+	function atproto() {
+		global $atproto;
+		header( "Content-Type:text/plain" );
+		echo $atproto;
+		die();
+	}
+
 	//	Perform the Undo action requested
 	function undo( $message ) { 
 		global $server, $directories;
@@ -1499,32 +1537,13 @@ HTML;
 		}
 	}
 
-	//	This receives a request to do something with an external user
-	//	It looks up the external user's details
-	//	Then it sends a follow / unfollow / block / unblock request
-	//	If the follow request is accepted, it saves the details in `data/following/` as a JSON file
-	function action_users() {
-		global $password, $server, $username, $key_private, $directories;
-
-		//	Does the posted password match the stored password?
-		if( $password != $_POST["password"] ) { echo "Wrong Password!"; die(); }
-
-		//	Get the posted content
-		$user   = $_POST["user"];
-		$action = $_POST["action"];
-
-		//	Is this a valid action?
-		if ( match( $action ) {
-			"Follow", "Unfollow", "Block", "Unblock" => false,
-			default => true,
-		} ) {
-			//	Discard it, no further processing.
-			echo "{$action} not supported";
-			die();
-		}
+	//	Turn @user@example.com into
+	//	Profile: https://example.com/users/user
+	//	Inbox: https://example.com/system/SharedInbox
+	function getUserDetails( $username ) {
 
 		//	Split the user (@user@example.com) into username and server
-		list( , $follow_name, $follow_server ) = explode( "@", $user );
+		list( , $follow_name, $follow_server ) = explode( "@", $username );
 
 		//	Get the Webfinger
 		//	This request does not always need to be signed, but safest to do so anyway.
@@ -1558,6 +1577,42 @@ HTML;
 			// Get the user's inbox
 			$profileInbox = $profileData["inbox"];
 		}
+
+		return array(
+			"profile" => $profileURl,
+			"inbox"   => $profileInbox
+		);
+
+	}
+
+	//	This receives a request to do something with an external user
+	//	It looks up the external user's details
+	//	Then it sends a follow / unfollow / block / unblock request
+	//	If the follow request is accepted, it saves the details in `data/following/` as a JSON file
+	function action_users() {
+		global $password, $server, $username, $key_private, $directories;
+
+		//	Does the posted password match the stored password?
+		if( $password != $_POST["password"] ) { echo "Wrong Password!"; die(); }
+
+		//	Get the posted content
+		$user   = $_POST["user"];
+		$action = $_POST["action"];
+
+		//	Is this a valid action?
+		if ( match( $action ) {
+			"Follow", "Unfollow", "Block", "Unblock" => false,
+			default => true,
+		} ) {
+			//	Discard it, no further processing.
+			echo "{$action} not supported";
+			die();
+		}
+
+		//	Get users' details
+		$details = getUserDetails( $user );
+		$profileInbox = $details["inbox"];
+		$profileURl   = $details["profile"];
 
 		//	Create a user request
 		$guid = uuid();

@@ -8,9 +8,11 @@ This bot can do the following:
 * 👉 Be followed by other accounts
 * 🚫 Be unfollowed by accounts
 * 📩 Send messages to the Fediverse
+* 💌 Send direct messages to users
 * 🖼️ Attach an image & alt text to a message
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
+* 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
 * 🚚 Move followers from an old account
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
@@ -18,7 +20,6 @@ This bot can do the following:
 That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows and unfollows)
-* ❌ Send private messages
 * ❌ Thread replies
 * ❌ Delete or update posts
 * ❌ Create Polls
@@ -49,9 +50,7 @@ There are no tests, no checks, no security features, no formal verifications, no
 
 ### Post a message
 
-1. To post a message, run this on the command line:
-   * `curl -X POST -F 'password=your-password-here' -F $'content=Testing!\nVisit https://example.com/ !\nThis post has a #hashtag and image including alt text' -F 'image=@banner.png' -F 'alt=A picture'  https://test.example.com/action/send`
-   * Or use this in Python
+1. To post a message, run this Python code:
 ```python
 import requests
 files = { "image": open("banner.png", "rb") }
@@ -72,6 +71,16 @@ import requests
 data = { "password": "your-password-here", "action": "Follow", "user": "@name@example.com" }
 r = requests.post("https://test.example.com/action/users", data=data)
 ```
+
+### Post a Direct Message
+
+1. To post a DM:
+```python
+import requests
+data = { "password": "your-password-here", "content": "Shhh!", "DM": "@user@whatever.tld" }
+r = requests.post("https://test.example.com/action/send", data=data)
+```
+
 
 ## How this works
 
