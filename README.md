@@ -150,6 +150,6 @@ Because I hate you and want you to suffer.
 
 But, more specifically, because *everything* supports PHP. You can FTP these files onto any host and be guaranteed they'll run.  People don't want to faff around with an NPM install, or setting up a Python VENV.
 
-### can I use nginx ?
+### Can I use nginx?
 
-sure, read [README_nginx.md](./README_nginx.md).
+Sure, read [README_nginx.md](./README_nginx.md).
