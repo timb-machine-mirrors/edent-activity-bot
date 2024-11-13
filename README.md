@@ -136,7 +136,7 @@ Because you haven't sent a Pull Request.
 
 I'm not magic. I'm just one person building small tools. I'm happy to help you understand the code I've written but, if you want something in this world, you have to build it yourself.
 
-## How do I run multiple bots with this?
+### How do I run multiple bots with this?
 
 You don't. Every bot needs its own domain name.
 
@@ -149,3 +149,7 @@ I don't want you to go and buy lots of new domains - you should create free subd
 Because I hate you and want you to suffer.
 
 But, more specifically, because *everything* supports PHP. You can FTP these files onto any host and be guaranteed they'll run.  People don't want to faff around with an NPM install, or setting up a Python VENV.
+
+### can I use nginx ?
+
+sure, read [README_nginx.md](./README_nginx.md).
