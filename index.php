@@ -824,6 +824,7 @@ HTML;
 			"content"      => $content,
 			"contentMap"   => ["{$language}" => $content],
 			"to"           => [$to],
+			"cc"           => [$cc],
 			"tag"          => $tags,
 			"attachment"   => $attachment
 		];
