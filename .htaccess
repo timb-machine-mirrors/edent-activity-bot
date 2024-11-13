@@ -4,9 +4,11 @@ Options -Indexes
     RewriteEngine On
     RewriteBase /
 
-    # Redirect all paths to queries
+    #   Redirect all paths to queries
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^(.*)$ index.php?path=$1 [QSA,L]
 </IfModule>
 
+#   Serve JSON documents with the correct MIME types
+AddType application/activity+json .json
