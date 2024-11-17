@@ -104,6 +104,8 @@
 			following();          //	Mandatory. Can be static or dynamic.
 		case "followers":
 			followers( $path );   //	Mandatory. Can be static or dynamic.
+		case "followers_synchronization" :	//	Optional. Used for showing followers
+			followers_synchronization();
 		case "inbox":
 			inbox();       //	Mandatory.
 		case "outbox":    
@@ -180,6 +182,7 @@
 			                      "url" => "https://{$server}/{$username}",
 			"manuallyApprovesFollowers" =>  false,
 			             "discoverable" =>  true,
+						    "indexable" =>  true,
 			                "published" => "{$birthday}",
 			              "alsoKnownAs" => $aka,
 			"icon" => [
@@ -299,6 +302,71 @@
 			$followers["prev"] =  "https://{$server}/followers?page=" . $page - 1;
 		}
 
+		header( "Content-Type: application/activity+json" );
+		echo json_encode( $followers );
+		die();
+	}
+
+	function followers_synchronization() {
+		//	This is a Follower Synchronisation request
+		//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
+		global $directories;
+
+		//	Host that made the request can be found in the signature
+		//	Get the headers send with the request
+		$headers = getallheaders();
+		//	Ensure the header keys match the format expected by the signature 
+		$headers = array_change_key_case( $headers, CASE_LOWER );
+		//	Examine the signature
+		$signatureHeader = $headers["signature"];
+		// Extract key information from the Signature header
+		$signatureParts = [];
+		//	Converts 'a=b,c=d e f' into ["a"=>"b", "c"=>"d e f"]
+		               // word="text"
+		preg_match_all('/(\w+)="([^"]+)"/', $signatureHeader, $matches);
+		foreach ( $matches[1] as $index => $key ) {
+			$signatureParts[$key] = $matches[2][$index];
+		}
+
+		//	Get the Public Key
+		//	The link to the key might be sent with the body, but is always sent in the Signature header.
+		//	This is usually in the form `https://example.com/user/username#main-key`
+		$publicKeyURL = $signatureParts["keyId"];
+
+		//	Finally, get the host
+		$host = parse_url( $publicKeyURL, PHP_URL_HOST );
+
+		//	Is the domain host name valid?
+		$host = filter_var( $host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME );
+		if ( $host == false )	{
+			//	Something dodgy is going on!
+			header( "HTTP/1.1 401 Unauthorized" );
+			echo "Bad domain value";
+			die();
+		}
+		
+		//	Get all the follower files
+		$follower_files = glob( $directories["followers"] . "/*.json" );
+		
+		//	Return only the users from this domain
+		$items_filtered = [];
+
+		foreach ( $follower_files as $follower_file ) {
+			$following = json_decode( file_get_contents( $follower_file ), true );
+			$following_id = $following["id"];
+			$following_host = parse_url( $following_id )["host"];
+			if ( $host === $following_host ) {
+				$items_filtered[] = $following_id;
+			}
+		}
+
+		$followers = array(
+			"@context" => "https://www.w3.org/ns/activitystreams",
+					"id" => "https://{$server}/followers?domain={$host}",
+				"type" => "OrderedCollection",
+		"orderedItems" => $items_filtered
+
+		);
 		header( "Content-Type: application/activity+json" );
 		echo json_encode( $followers );
 		die();
@@ -486,6 +554,12 @@
 			//	Full signature header
 			$signature_header = 'keyId="' . $keyId . '",algorithm="rsa-sha256",headers="(request-target) host date digest",signature="' . $signature_b64 . '"';
 
+			//	Add Follower Synchronization Header
+			//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
+			$sync = "collectionId='https://{$server}/followers," . 
+			        "url='https://{$server}/{$username}/followers_synchronization'," .
+					"digest='" . followers_digest( $host ) . "'";
+
 			//	Header for POST request
 			$headers = array(
 				        "Host: {$host}",
@@ -494,6 +568,7 @@
 				   "Signature: {$signature_header}",
 				"Content-Type: application/activity+json",
 				      "Accept: application/activity+json",
+  "Collection-Synchronization: {$sync}", 
 			);
 		} else if ( "GET" == $method ) {	
 			//	Sign the path, host, date - NO DIGEST because there's no message sent.
@@ -523,6 +598,38 @@
 		}
 
 		return $headers;
+	}
+
+	function followers_digest( $host ) {
+		global $server, $directories;
+
+		//	Get all the current followers 
+		$follower_files = glob( $directories["followers"] . "/*.json" );
+
+		//	Return only the users from this domain
+		$items_filtered = [];
+
+		foreach ( $follower_files as $follower_file ) {
+			$following = json_decode( file_get_contents( $follower_file ), true );
+			$following_id = $following["id"];
+			$following_domain = parse_url( $following_id )["host"];
+			if ( $host === $following_domain) {
+				$items_filtered[] = $following_id;
+			}
+		}
+
+		//	Get the XOR of the SHA256 hashes
+		$xor_result = array_fill( 0, 32, 0 );	//	SHA256 hashes are 32 bytes long
+
+		foreach ( $items_filtered as $item ) {
+			$hash = hash( "sha256", $item, true );
+			for ( $i = 0; $i < 32; $i++ ) {
+				$xor_result[$i] ^= ord($hash[$i]);	//	XOR each byte
+			}
+		}
+
+		//	Return the hex representation
+	    return bin2hex( implode( "", array_map( "chr", $xor_result ) ) );	//	Convert to hex
 	}
 
 	// Mastodon .well-known/host-meta
