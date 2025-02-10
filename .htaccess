@@ -10,5 +10,19 @@ Options -Indexes
     RewriteRule ^(.*)$ index.php?path=$1 [QSA,L]
 </IfModule>
 
+<IfModule mod_rewrite.c>
+    #	Serve /posts/*.json with correct MIME types
+    RewriteEngine On
+    RewriteCond %{REQUEST_URI} ^/posts/
+    RewriteRule ^ - [T=application/activity+json]
+</IfModule>
+
+
 #   Serve JSON documents with the correct MIME types
 AddType application/activity+json .json
+
+# Deny access to env file because it contains secrets
+# See https://httpd.apache.org/docs/2.4/en/mod/mod_authz_core.html#reqall
+<Files .env>
+    Require all denied
+</Files>

@@ -241,7 +241,7 @@
 		die();
 	}
 	function followers() {
-		global $server, $directories;
+		global $server, $directories, $username;
 		//	The number of followers is self-reported.
 		//	You can set this to any number you like.
 		
@@ -264,33 +264,39 @@
 
 		//	Which page, if any, has been requested
 		if ( !isset($_GET["page"]) ) {
-			//	No page, so show the link to the pagination
-			$followers = array(
-				"@context" => "https://www.w3.org/ns/activitystreams",
-				      "id" => "https://{$server}/followers",
-				    "type" => "OrderedCollection",
-			  "totalItems" => $totalItems,
-				   "first" => "https://{$server}/followers?page=1"
-			);
-			header( "Content-Type: application/activity+json" );
-			echo json_encode( $followers );
-			die();
+			// //	No page, so show the link to the pagination
+			// $followers = array(
+			// 	"@context" => ["https://www.w3.org/ns/activitystreams"],
+			// 	      "id" => "https://{$server}/followers",
+			// 	   "actor" => "https://{$server}/{$username}",
+			// 	    "type" => "OrderedCollection",
+			//   "totalItems" => $totalItems,
+			// 	   "first" => "https://{$server}/followers?page=1"
+			// );
+			// header( "Content-Type: application/activity+json" );
+			// echo json_encode( $followers );
+			// die();
+			$page = 1;
+			$id = "https://{$server}/followers";
 		} else {
 			$page = (int)$_GET["page"];
+			$id = "https://{$server}/followers?page={$page}";
 		}
 
 		//	Pagination 
-		$batchSize = 10;
+		$batchSize = 20;
 		$batches = array_chunk( $items, $batchSize );
 		$followers_batch = $batches[$page - 1];
 
 		$followers = array(
-			"@context" => "https://www.w3.org/ns/activitystreams",
-			      "id" => "https://{$server}/followers?page={$page}",
+			"@context" => ["https://www.w3.org/ns/activitystreams"],
+			      "id" => $id,
+			   "actor" => "https://{$server}/{$username}",
 			    "type" => "OrderedCollectionPage",
 		  "totalItems" => $totalItems,
 		      "partOf" => "https://{$server}/followers",
-		"orderedItems" => $followers_batch
+		"orderedItems" => $followers_batch,
+		       "first" => "https://{$server}/followers?page=1"
 		);
 
 		//	Next and Prev pagination links if necessary
