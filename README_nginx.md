@@ -33,6 +33,10 @@ server {
 #     fastcgi_split_path_info ^(.+\.php)(/.+)$;
 #     fastcgi_index index.php;
     }
+    location ~ /(.env) {
+			deny all;
+			return 404;
+		}
 }
 ```
 
