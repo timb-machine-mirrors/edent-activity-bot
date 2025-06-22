@@ -26,3 +26,14 @@ AddType application/activity+json .json
 <Files .env>
     Require all denied
 </Files>
+
+#   Serve individual posts as HTML
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Check if the Accept header contains "text/html"
+    RewriteCond %{HTTP:Accept} text/html
+
+    # Match URLs like /posts/123-abc.json and capture the slug
+    RewriteRule ^posts/([a-zA-Z0-9\-]+)\.json$ /post?id=$1 [R=302,L]
+</IfModule>
+

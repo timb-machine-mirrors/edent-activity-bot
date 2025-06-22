@@ -114,6 +114,8 @@
 			send();        //	API for posting content to the Fediverse.
 		case "action/users":      
 			action_users();      //	API for interacting with Fediverse users.
+		case "post":      
+			view( "post" );  //	Render single post as HTML.
 		case "/":         
 			view( "home" );// User interface for seeing what the user has posted.
 		default:
@@ -659,8 +661,23 @@ XML;
 		global $username, $server, $realName, $summary, $directories;
 		$rawUsername = rawurldecode( $username );
 
-		$h1 = "HomePage";
-		$directory = "posts";
+		if ( "post" == $style ) {
+			//	Which post, if any, has been requested
+			if ( isset($_GET["id"]) ) {
+				$filename = $directories["posts"] . "/" . $_GET["id"] . ".json";
+				$postData = json_decode( 
+					file_get_contents( $filename, true )
+				);
+
+				$h1 = strip_tags( $postData->content );
+				$message_files = ["posts" . "/" . $_GET["id"] . ".json"];
+			}
+		} else {
+			$h1 = "HomePage";
+			$directory = "posts";
+			//	Get all the files in the directory
+			$message_files = array_reverse( glob( "posts" . "/*.json") );
+		}
 		
 		//	Counters for followers, following, and posts
 		$follower_files  = glob( $directories["followers"] . "/*.json" );
@@ -723,13 +740,11 @@ echo <<< HTML
 			</header>
 			<ul>
 HTML;
-		//	Get all the files in the directory
-		$message_files = array_reverse( glob( "posts" . "/*.json") );
 
-		//	There are lots of messages. The UI will only show 200.
+		//	There may be lots of messages. The UI will only show 1,000.
 		$message_files = array_slice( $message_files, 0, 1000 ); 
 
-		//	Loop through the messages, get their conent:
+		//	Loop through the messages, get their content:
 		//	Ensure messages are in the right order.
 		$messages_ordered = [];
 		foreach ( $message_files as $message_file ) {
