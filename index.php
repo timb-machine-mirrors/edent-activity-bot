@@ -1,5 +1,4 @@
 <?php
-
 	/*
 	*	"This code is not a code of honour... no highly esteemed code is commemorated here... nothing valued is here."
 	*	"What is here is dangerous and repulsive to us. This message is a warning about danger."
@@ -36,6 +35,7 @@
 	                                //	For example 'https://example.social/users/username'  
 	$atproto  = $env["DID"];        //	To set a BSky handle. For example 'did:plc:abc123'
 	                                //	See https://atproto.com/specs/handle#handle-resolution  
+	$maxLogs  = $env["MAX_LOGS"];   //	Maximum number of log files to keep.
 
 	//	Generate locally or from https://cryptotools.net/rsagen
 	//	Newlines must be replaced with "\n"
@@ -215,7 +215,7 @@
 		global $server, $directories;
 
 		//	Get all the files 
-		$following_files = glob( $directories["following"] . "/*.json" );
+		$following_files = glob( $directories["following"] . "/" . "*.json" );
 		//	Number of users
 		$totalItems = count( $following_files );
 
@@ -248,7 +248,7 @@
 		//	You can set this to any number you like.
 		
 		//	Get all the files 
-		$follower_files = glob( $directories["followers"] . "/*.json" );
+		$follower_files = glob( $directories["followers"] . "/" . "*.json" );
 		//	Number of users
 		$totalItems = count( $follower_files );
 
@@ -354,7 +354,7 @@
 		}
 		
 		//	Get all the follower files
-		$follower_files = glob( $directories["followers"] . "/*.json" );
+		$follower_files = glob( $directories["followers"] . "/" . "*.json" );
 		
 		//	Return only the users from this domain
 		$items_filtered = [];
@@ -409,7 +409,7 @@
 
 			//	Save the actor's data in `/data/followers/`
 			$follower_filename = urlencode( $follower_actor );
-			file_put_contents( $directories["followers"] . "/{$follower_filename}.json", json_encode( $follower_actor_details ) );
+			file_put_contents( $directories["followers"] . "/" . "{$follower_filename}.json", json_encode( $follower_actor_details ) );
 			
 			//	Get the new follower's Inbox
 			$follower_inbox = $follower_actor_details["inbox"];
@@ -454,7 +454,7 @@
 
 			//	Get a list of every account following us
 			//	Get all the files 
-			$followers_files = glob( $directories["followers"] . "/*.json" );
+			$followers_files = glob( $directories["followers"] . "/" . "*.json" );
 			
 			//	Create a list of all accounts being followed
 			$followers_ids = array();
@@ -486,7 +486,8 @@
 		//	If the message is valid, save the message in `/data/inbox/`
 		$uuid = uuid( $inbox_message );
 		$inbox_filename = $uuid . "." . urlencode( $inbox_type ) . ".json";
-		file_put_contents( $directories["inbox"] . "/{$inbox_filename}", json_encode( $inbox_message ) );
+		file_put_contents( $directories["inbox"] . "/" . "{$inbox_filename}", json_encode( $inbox_message ) );
+		prune_logs( $directories["inbox"], "*.json" );
 
 		die();
 	}
@@ -612,7 +613,7 @@
 		global $server, $directories;
 
 		//	Get all the current followers 
-		$follower_files = glob( $directories["followers"] . "/*.json" );
+		$follower_files = glob( $directories["followers"] . "/" . "*.json" );
 
 		//	Return only the users from this domain
 		$items_filtered = [];
@@ -676,13 +677,13 @@ XML;
 			$h1 = "HomePage";
 			$directory = "posts";
 			//	Get all the files in the directory
-			$message_files = array_reverse( glob( "posts" . "/*.json") );
+			$message_files = array_reverse( glob( "posts" . "/" . "*.json") );
 		}
 		
 		//	Counters for followers, following, and posts
-		$follower_files  = glob( $directories["followers"] . "/*.json" );
+		$follower_files  = glob( $directories["followers"] . "/" . "*.json" );
 		$totalFollowers  = count( $follower_files );
-		$following_files = glob( $directories["following"] . "/*.json" );
+		$following_files = glob( $directories["following"] . "/" . "*.json" );
 		$totalFollowing  = count( $following_files );
 
 		//	Show the HTML page
@@ -909,7 +910,7 @@ HTML;
 			//	Files are stored according to their hash
 			//	A hash of "abc123" is stored in "/images/abc123.jpg"
 			$sha1 = sha1_file( $image );
-			$image_full_path = $directories["images"] . "/{$sha1}{$image_ext}";
+			$image_full_path = $directories["images"] . "/" . "{$sha1}{$image_ext}";
 
 			//	Move media to the correct location
 			move_uploaded_file( $image, $image_full_path );
@@ -972,7 +973,7 @@ HTML;
 
 		//	Save the permalink
 		$note_json = json_encode( $note );
-		file_put_contents( $directories["posts"] . "/{$guid}.json", print_r( $note_json, true ) );
+		file_put_contents( $directories["posts"] . "/" . "{$guid}.json", print_r( $note_json, true ) );
 
 		//	Send the message either publicly or privately
 		if ( $cc == null ) {
@@ -1029,7 +1030,7 @@ HTML;
 	function sendMessageToFollowers( $message ) {
 		global $directories;
 		//	Read existing followers
-		$followers = glob( $directories["followers"] . "/*.json" );
+		$followers = glob( $directories["followers"] . "/" . "*.json" );
 		
 		//	Get all the inboxes
 		$inboxes = [];
@@ -1284,7 +1285,7 @@ HTML;
 		}		
 
 		//	Get all posts
-		$posts = array_reverse( glob( $directories["posts"] . "/*.json") );
+		$posts = array_reverse( glob( $directories["posts"] . "/" . "*.json") );
 		//	Number of posts
 		$totalItems = count( $posts );
 		//	Create an ordered list
@@ -1562,7 +1563,7 @@ HTML;
 		global $server, $directories;
 
 		//	Get all posts
-		$posts =  glob( $directories["posts"] . "/*.json") ;
+		$posts =  glob( $directories["posts"] . "/" . "*.json") ;
 		//	Number of posts
 		$totalItems = count( $posts );
 
@@ -1633,7 +1634,7 @@ HTML;
 		$object_id_hash = hash( "sha256", $object_id );
 		
 		//	Find all the inbox messages which have that ID
-		$inbox_files = glob( $directories["inbox"] . "/*.json" );
+		$inbox_files = glob( $directories["inbox"] . "/" . "*.json" );
 		foreach ( $inbox_files as $inbox_file ) {
 			//	Filenames are `data/inbox/[date]-[SHA256 hash0].[Type].json
 			// Find the position of the first hyphen and the first dot
@@ -1657,7 +1658,7 @@ HTML;
 				if ( "Follow" == $object_type ) {
 					$actor = $object["actor"];
 					$follower_filename = urlencode( $actor );
-					unlink( $directories["followers"] . "/{$follower_filename}.json" );
+					unlink( $directories["followers"] . "/" . "{$follower_filename}.json" );
 				}
 				//	Stop looping
 				break;
@@ -1798,14 +1799,14 @@ HTML;
 		if ( "Follow" == $action ) {
 			//	Save the user's details
 			$following_filename = urlencode( $profileURl );
-			file_put_contents( $directories["following"] . "/{$following_filename}.json", json_encode( $profileData ) );
+			file_put_contents( $directories["following"] . "/" . "{$following_filename}.json", json_encode( $profileData ) );
 
 			//	Render the JSON so the user can see the POST has worked
 			header( "Location: https://{$server}/data/following/" . urlencode( $following_filename ) . ".json" );
 		} else if ( "Block" == $action || "Unfollow" == $action ) {
 			//	Delete the user if they exist in the following directory.
 			$following_filename = urlencode( $profileURl );
-			unlink( $directories["following"] . "/{$following_filename}.json" );
+			unlink( $directories["following"] . "/" . "{$following_filename}.json" );
 
 			//	Let the user know it worked
 			echo "{$user} {$action}ed!";
@@ -1826,10 +1827,10 @@ HTML;
 		$filename = sprintf( "%14x", hrtime(true) ) . "-" . $type;
 
 		file_put_contents( 
-			$directories["logs"] . "/{$filename}.txt", 
+			$directories["logs"] . "/" . "{$filename}.txt", 
 			$message
 		);
-
+		prune_logs( $directories["logs"], "*.txt" );
 	}
 
 	function http_headers_to_array( $content ) {
@@ -1850,6 +1851,33 @@ HTML;
 			}
 		}
 		return $headers;
+	}
+
+	function prune_logs( $directory, $filetype="*.*" ) {
+		global $maxLogs;
+		//	Do we need to delete some files?
+		if ( $maxLogs > 0 ) {
+			//	Get all the txt files in the logs directory.
+			$allFiles = [];
+			foreach( glob( $directory . "/" . $filetype ) as $file ) {
+				                // Time             // Name
+				$allFiles[] = [ filemtime( $file ), $file ];
+			}
+			//	How many are there?
+			$totalFiles = count( $allFiles );
+			//	If there are more than the maximum:
+			if ( $totalFiles > $maxLogs ) {
+				//	Sort by oldest first
+				sort( $allFiles );
+				//	Remove the newest files from the array.
+				array_splice( $allFiles, $totalFiles - $maxLogs );
+			}
+
+			//	Delete all the old files.
+			foreach ( $allFiles as $file ) {
+				unlink( $file[1] );
+			}
+		}
 	}
 //	"One to stun, two to kill, three to make sure"
 die();

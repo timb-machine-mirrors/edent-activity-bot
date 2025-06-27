@@ -16,6 +16,7 @@ This bot can do the following:
 * 🚚 Move followers from an old account
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
+* 🚮 Clear logs when there are too many
 
 That's it! Here's what it *doesn't* do:
 
@@ -81,7 +82,6 @@ data = { "password": "your-password-here", "content": "Shhh!", "DM": "@user@what
 r = requests.post("https://test.example.com/action/send", data=data)
 ```
 
-
 ## How this works
 
 * The `.htaccess` file transforms requests from `example.com/whatever` to `example.com/index.php?path=whatever`.
@@ -129,6 +129,12 @@ What happens if someone posts something clearly illegal to your server and then 
 ### Will this scale if I have ten thousand followers?
 
 Dunno. Try it and find out.  If your bot is ridiculously popular, you may want to find a better piece of software to host it.
+
+### Will this fill up my disk?
+
+Probably not. The log files are, individually, very small. ActivityPub is a "chatty" protocol - if you follow lots of accounts, you will find lots of log files are generated.
+
+By default, this software only keeps the most recent 2,048 log files. You can adjust this if you want to keep more or fewer.
 
 ### Why doesn't it support this very important feature that I want?
 
