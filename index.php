@@ -209,8 +209,10 @@
 	}
 
 	//	Follower / Following:
-	// These JSON documents show how many users are following / followers-of this account.
-	// The information here is self-attested. So you can lie and use any number you want.
+	//	These JSON documents show how many users are following / followers-of this account.
+	//	The information here is self-attested. So you can lie and use any number you want.
+	//	Pagination rules as per:
+	//	https://socialhub.activitypub.rocks/t/list-of-followers-isnt-available-to-mastodon/4717/9
 	function following() {
 		global $server, $directories;
 
@@ -231,13 +233,50 @@
 			$items[] = $following["id"];
 		}
 
+		//	Which page, if any, has been requested
+		if ( !isset($_GET["page"]) ) {
+			//	No page, so show the link to the pagination
+			$following = array(
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				      "id" => "https://{$server}/following",
+				    "type" => "OrderedCollection",
+			  "totalItems" => $totalItems,
+				   "first" => "https://{$server}/following?page=1"
+			);
+			header( "Content-Type: application/activity+json" );
+			echo json_encode( $following );
+			die();
+			$page = 1;
+			$id = "https://{$server}/following";
+		} else {
+			$page = (int)$_GET["page"];
+			$id = "https://{$server}/following?page={$page}";
+		}
+
+		//	Pagination 
+		$batchSize = 20;
+		$batches = array_chunk( $items, $batchSize );
+		$following_batch = $batches[$page - 1];
+
 		$following = array(
-			  "@context" => "https://www.w3.org/ns/activitystreams",
-			        "id" => "https://{$server}/following",
-			      "type" => "OrderedCollection",
-			"totalItems" => $totalItems,
-			     "items" => $items
+			"@context" => "https://www.w3.org/ns/activitystreams",
+			      "id" => $id,
+			    "type" => "OrderedCollectionPage",
+		  "totalItems" => $totalItems,
+		      "partOf" => "https://{$server}/following",
+		"orderedItems" => $following_batch,
+		       "first" => "https://{$server}/following?page=1"
 		);
+
+		//	Next and Prev pagination links if necessary
+		if ( $page < sizeof( $batches ) ) {
+			$following["next"] =  "https://{$server}/following?page=" . $page + 1;
+		}
+
+		if ( $page > 1 ) {
+			$following["prev"] =  "https://{$server}/following?page=" . $page - 1;
+		}
+
 		header( "Content-Type: application/activity+json" );
 		echo json_encode( $following );
 		die();
@@ -266,18 +305,17 @@
 
 		//	Which page, if any, has been requested
 		if ( !isset($_GET["page"]) ) {
-			// //	No page, so show the link to the pagination
-			// $followers = array(
-			// 	"@context" => ["https://www.w3.org/ns/activitystreams"],
-			// 	      "id" => "https://{$server}/followers",
-			// 	   "actor" => "https://{$server}/{$username}",
-			// 	    "type" => "OrderedCollection",
-			//   "totalItems" => $totalItems,
-			// 	   "first" => "https://{$server}/followers?page=1"
-			// );
-			// header( "Content-Type: application/activity+json" );
-			// echo json_encode( $followers );
-			// die();
+			//	No page, so show the link to the pagination
+			$followers = array(
+				"@context" => "https://www.w3.org/ns/activitystreams",
+				      "id" => "https://{$server}/followers",
+				    "type" => "OrderedCollection",
+			  "totalItems" => $totalItems,
+				   "first" => "https://{$server}/followers?page=1"
+			);
+			header( "Content-Type: application/activity+json" );
+			echo json_encode( $followers );
+			die();
 			$page = 1;
 			$id = "https://{$server}/followers";
 		} else {
@@ -291,9 +329,8 @@
 		$followers_batch = $batches[$page - 1];
 
 		$followers = array(
-			"@context" => ["https://www.w3.org/ns/activitystreams"],
+			"@context" => "https://www.w3.org/ns/activitystreams",
 			      "id" => $id,
-			   "actor" => "https://{$server}/{$username}",
 			    "type" => "OrderedCollectionPage",
 		  "totalItems" => $totalItems,
 		      "partOf" => "https://{$server}/followers",
@@ -370,7 +407,7 @@
 
 		$followers = array(
 			"@context" => "https://www.w3.org/ns/activitystreams",
-					"id" => "https://{$server}/followers?domain={$host}",
+				  "id" => "https://{$server}/followers?domain={$host}",
 				"type" => "OrderedCollection",
 		"orderedItems" => $items_filtered
 
