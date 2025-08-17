@@ -762,8 +762,8 @@ echo <<< HTML
 		<main class="h-feed">
 			<header>
 				<div class="banner">
-					<img src="banner.png" alt="" class="u-feature"><br>
-					<img src="icon.png" alt="icon" class="u-photo">
+					<img src="/banner.png" alt="" class="u-feature"><br>
+					<img src="/icon.png" alt="icon" class="u-photo">
 				</div>
 				<address>
 					<h1 class="p-name p-author">{$realName}</h1>
