@@ -13,12 +13,34 @@ sudo systemctl status php8.1-fpm.service
 then the nginx config should look like this
 
 ```bash
+map $http_accept $returntype {
+    default "post";
+    ~.*application/ld\+json.* "posts_json/";
+    ~.*application/activity\+json.* "posts_json/";
+}
+
 server {
     server_name test.example.com;
     listen 80;
     index index.html index.htm index.php;
     root /var/www/test.example.com/;
     
+    # rewrite posts based on "Accept" header
+    #   text/html feeds to index.php PHP file to display HTML
+    #   application/ld+json or application/activity+json returns raw JSON file
+    location /posts/ {
+      rewrite ^/posts/(.*)\.json$ /$returntype?id=$1;
+    }
+    # activitypub (application/ld+json or application/activity+json)
+    location /posts_json/ {
+      try_files $request_uri $request_uri/ =404;
+    }
+    # default (or text/plain)
+    location /post/ {  
+      try_files /dev/null @rewrite;
+    }
+
+    # all other paths, try the file, then call the PHP file
     location / {
       try_files $uri $uri/ @rewrite;
     }
@@ -33,10 +55,10 @@ server {
 #     fastcgi_split_path_info ^(.+\.php)(/.+)$;
 #     fastcgi_index index.php;
     }
-    location ~ /(.env) {
-			deny all;
-			return 404;
-		}
+    location ~ ^/(.env|data) {
+      deny all;
+      return 404;
+    }
 }
 ```
 
