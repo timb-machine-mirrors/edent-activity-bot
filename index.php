@@ -722,6 +722,8 @@ XML;
 		$totalFollowers  = count( $follower_files );
 		$following_files = glob( $directories["following"] . "/" . "*.json" );
 		$totalFollowing  = count( $following_files );
+		$post_files = glob( $directories["posts"] . "/*.json" );
+    	$totalPosts = count ( $post_files );
 
 		//	Show the HTML page
 echo <<< HTML
@@ -770,7 +772,7 @@ echo <<< HTML
 					<h2><a class="p-nickname u-url" rel="author" href="https://{$server}/{$username}">@{$rawUsername}@{$server}</a></h2>
 				</address>
 				<p class="p-summary">{$summary}</p>
-				<p>Following: {$totalFollowing} | Followers: {$totalFollowers}</p>
+				<p>Posts: {$totalPosts} | Following: {$totalFollowing} | Followers: {$totalFollowers}</p>
 				<div class="about">
 					<p><a href="https://gitlab.com/edent/activity-bot/">This software is licenced under AGPL 3.0</a>.</p>
 					<p>This site is a basic <a href="https://www.w3.org/TR/activitypub/">ActivityPub</a> server designed to be <a href="https://shkspr.mobi/blog/2024/02/activitypub-server-in-a-single-file/">a lightweight educational tool</a>.</p>
