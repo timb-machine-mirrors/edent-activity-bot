@@ -723,7 +723,7 @@ XML;
 		$following_files = glob( $directories["following"] . "/" . "*.json" );
 		$totalFollowing  = count( $following_files );
 		$post_files = glob( $directories["posts"] . "/*.json" );
-    	$totalPosts = count ( $post_files );
+		$totalPosts = count ( $post_files );
 
 		//	Show the HTML page
 echo <<< HTML
