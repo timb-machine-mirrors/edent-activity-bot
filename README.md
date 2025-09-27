@@ -14,7 +14,7 @@ This bot can do the following:
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
 * 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
 * 🚚 Move followers from an old account
-* ❝ Allow quote posts
+* 🗨️ Allow quote posts
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
 * 🚮 Clear logs when there are too many
@@ -91,6 +91,7 @@ r = requests.post("https://test.example.com/action/send", data=data)
 * Post files are saved as .json in the `/posts` directory.
 * Details of accounts who follow you are saved as .json in the `/data/followers` directory.
 * Messages sent to your inbox are saved as .json in the `/data/inbox` directory.
+* Quote acceptance and stamps are saved as .json in the `/quotes` directory.
 * This has sloppy support for sending posts with linked #hashtags, https:// URls, and @ mentions.
 * HTTP Message Signatures are verified.
 

@@ -69,6 +69,7 @@
 		"logs"       => "{$data}/logs",
 		"posts"      => "posts",
 		"images"     => "images",
+		"quotes"     => "quotes",
 	);
 	//	Create the directories if they don't already exist.
 	foreach ( $directories as $directory ) {
@@ -355,7 +356,7 @@
 	function followers_synchronization() {
 		//	This is a Follower Synchronisation request
 		//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
-		global $directories;
+		global $directories, $server;
 
 		//	Host that made the request can be found in the signature
 		//	Get the headers send with the request
@@ -515,6 +516,8 @@
 			//	If this is an Undo (Unfollow) try to process it
 			if ( "Undo" == $inbox_type ) { 
 				undo( $inbox_message ); 
+			} else if ( "QuoteRequest" == $inbox_type ) {
+				quoteAccept( $inbox_message );
 			} else {
 				die();
 			}
@@ -1704,6 +1707,86 @@ HTML;
 				break;
 			}
 		}
+	}
+
+	//	Accept the request to quote.
+	//	https://codeberg.org/fediverse/fep/src/branch/main/fep/044f/fep-044f.md
+	function quoteAccept( $message ) { 
+		global $server, $username, $directories;
+
+		//	Get some basic data.
+		$id   = $message["id"];
+		$to   = $message["actor"];
+
+		//	The thing being accepted.
+		$object = $message["object"];
+
+		//	The ID of the Instrument.
+		$quoter_post_id = $message["instrument"]["id"];
+
+		//	Create a UUID for the approval stamp request.
+		$stamp_guid = uuid();
+
+		//	Create a UUID for the approval quote request.
+		$guid = uuid();
+
+		//	Generate the approval stamp.
+		$stamp = [
+			"@context" => [
+				"https://www.w3.org/ns/activitystreams",
+				[
+					"QuoteAuthorization" => "https://w3id.org/fep/044f#QuoteAuthorization",
+					"gts"                => "https://gotosocial.org/ns#",
+					"interactingObject"  => array(
+						"@id"   => "gts:interactingObject",
+						"@type" => "@id"
+					),
+					"interactionTarget"  => array(
+						"@id"   => "gts:interactionTarget",
+						"@type" => "@id"
+					)
+				]
+			],
+			"type"              => "QuoteAuthorization",
+			"id"                => "https://{$server}/" . $directories["quotes"] . "/{$guid}.json",
+			"attributedTo"      => "https://{$server}/{$username}",
+			"interactingObject" => "$quoter_post_id",
+			"interactionTarget" => "$object"
+		];
+
+		//	Save the stamp
+		file_put_contents( $directories["quotes"] . "/" . "{$stamp_guid}.json", json_encode( $stamp ) );
+
+		//	Generate the Accept message to be sent to the quoter.
+		$message = [
+			"@context" => [
+				"https://www.w3.org/ns/activitystreams",
+				array( "QuoteRequest" => "https://w3id.org/fep/044f#QuoteRequest" )
+			],
+			"type"    => "Accept",
+			"to"      => "$to",
+			"id"      => "https://{$server}/" . $directories["quotes"] . "/{$guid}.json",
+			"actor"   => "https://{$server}/{$username}",
+			"object"  => array(
+				"type"       => "QuoteRequest",
+				"id"         => "$id",
+				"actor"      => "$to",
+				"object"     => "$object",
+				"instrument" => "$quoter_post_id",
+			),
+			"result" => "https://{$server}/" . $directories["quotes"] . "/{$stamp_guid}.json"
+		];
+		//	Save the message.
+		file_put_contents( $directories["quotes"] . "/" . "{$guid}.json", json_encode( $message ) );
+
+		//	Get the actor's profile as JSON
+		$quoter_actor_details = getDataFromURl( $to );
+		
+		//	Get the new quoter's Inbox
+		$quoter_inbox = $quoter_actor_details["inbox"];
+
+		// Sign & send the request
+		sendMessageToSingle( $quoter_inbox, $message );
 	}
 
 	//	Turn @user@example.com into
