@@ -994,7 +994,8 @@ HTML;
 			"to"           => [$to],
 			"cc"           => [$cc],
 			"tag"          => $tags,
-			"attachment"   => $attachment
+			"attachment"   => $attachment,
+			"interactionPolicy" => array( "canQuote" => array( "automaticApproval" =>  "https://www.w3.org/ns/activitystreams#Public" ) )
 		];
 
 		//	Construct the Message

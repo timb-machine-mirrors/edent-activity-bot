@@ -14,6 +14,7 @@ This bot can do the following:
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
 * 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
 * 🚚 Move followers from an old account
+* ❝ Allow quote posts
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
 * 🚮 Clear logs when there are too many
