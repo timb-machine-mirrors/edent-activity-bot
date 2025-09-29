@@ -1735,20 +1735,21 @@ HTML;
 			"@context" => [
 				"https://www.w3.org/ns/activitystreams",
 				[
-					"QuoteAuthorization" => "https://w3id.org/fep/044f#QuoteAuthorization",
 					"gts"                => "https://gotosocial.org/ns#",
+					"QuoteAuthorization" => array(
+						"@id"   => "https://w3id.org/fep/044f#QuoteAuthorization",
+						"@type" => "@id"
+					),
 					"interactingObject"  => array(
 						"@id"   => "gts:interactingObject",
-						"@type" => "@id"
 					),
 					"interactionTarget"  => array(
 						"@id"   => "gts:interactionTarget",
-						"@type" => "@id"
 					)
 				]
 			],
+			"id"                => "https://{$server}/" . $directories["quotes"] . "/{$stamp_guid}.json",
 			"type"              => "QuoteAuthorization",
-			"id"                => "https://{$server}/" . $directories["quotes"] . "/{$guid}.json",
 			"attributedTo"      => "https://{$server}/{$username}",
 			"interactingObject" => "$quoter_post_id",
 			"interactionTarget" => "$object"
@@ -1977,7 +1978,10 @@ HTML;
 	}
 
 	function prune_logs( $directory, $filetype="*.*" ) {
+		return true;
 		global $maxLogs;
+
+		$maxLogs = intval( $maxLogs );
 		//	Do we need to delete some files?
 		if ( $maxLogs > 0 ) {
 			//	Get all the txt files in the logs directory.
@@ -1994,11 +1998,10 @@ HTML;
 				sort( $allFiles );
 				//	Remove the newest files from the array.
 				array_splice( $allFiles, $totalFiles - $maxLogs );
-			}
-
-			//	Delete all the old files.
-			foreach ( $allFiles as $file ) {
-				unlink( $file[1] );
+				//	Delete all the old files.
+				foreach ( $allFiles as $file ) {
+					unlink( $file[1] );
+				}
 			}
 		}
 	}

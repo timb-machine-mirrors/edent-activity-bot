@@ -15,13 +15,14 @@ This bot can do the following:
 * 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
 * 🚚 Move followers from an old account
 * 🗨️ Allow quote posts
+* 👀 Show followers
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
 * 🚮 Clear logs when there are too many
 
 That's it! Here's what it *doesn't* do:
 
-* ❌ Receive messages (other than follows and unfollows)
+* ❌ Receive messages (other than follows, unfollows, and quote requests)
 * ❌ Thread replies
 * ❌ Delete or update posts
 * ❌ Create Polls
@@ -30,7 +31,7 @@ That's it! Here's what it *doesn't* do:
 * ❌ Set sensitivity for images / blur
 * ❌ Set "Content Warning"
 * ❌ Accurate support for converting user's text to HTML
-* ❌ Cannot show followers to Mastodon
+* ❌ Cannot change quote post visibility
 
 ## Getting started
 
