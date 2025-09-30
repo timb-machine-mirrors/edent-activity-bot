@@ -38,20 +38,20 @@
 	$maxLogs  = $env["MAX_LOGS"];   //	Maximum number of log files to keep.
 
 	//	Generate locally or from https://cryptotools.net/rsagen
-	//	Newlines must be replaced with "\n"
+	//	Newlines must be replaced with "\n".
 	$key_private = str_replace('\n', "\n", $env["KEY_PRIVATE"] );
 	$key_public  = str_replace('\n', "\n", $env["KEY_PUBLIC"]  );
 
-	//	Password for sending messages
+	//	Password for sending messages.
 	$password = $env["PASSWORD"];
 
 	/** No need to edit anything below here. But please go exploring! **/
 
 	//	Uncomment these headers if you want to run conformance tests using
 	//	https://socialweb.coop/activitypub/actor/tester/
-	// header('Access-Control-Allow-Origin: *');
-	// header("Access-Control-Allow-Headers: accept, content-type");
-	// header("Vary: Origin");
+	// header( "Access-Control-Allow-Origin: *" );
+	// header( "Access-Control-Allow-Headers: accept, content-type" );
+	// header( "Vary: Origin" );
 
 	//	Internal data
 	$server = $_SERVER["SERVER_NAME"];	//	Do not change this!
@@ -77,10 +77,10 @@
 	}
 
 	//	Get the information sent to this server.
-	$input       = file_get_contents( "php://input" );
-	$body        = json_decode( $input, true );
+	$input = file_get_contents( "php://input" );
+	$body  = json_decode( $input, true );
 	//	Format it nicely for the logs.
-	$bodyData    = print_r( $body,      true );
+	$bodyData = print_r( $body, true );
 	
 	//	If the root has been requested, manually set the path to `/`
 	!empty( $_GET["path"] ) ? $path = $_GET["path"] : $path = "/";
@@ -89,39 +89,39 @@
 	//	The .htaccess changes /whatever to /?path=whatever
 	//	This runs the function of the path requested.
 	switch ( $path ) {
-		case ".well-known/webfinger":
-			webfinger();   //	Mandatory. Static.
-		case ".well-known/nodeinfo":
-			wk_nodeinfo(); //	Optional. Static.	
-		case ".well-known/host-meta":
-			meta(); //	Optional? Static.
-		case ".well-known/atproto-did":
-			atproto(); //	Optional https://atproto.com/specs/handle#handle-resolution.
-		case "nodeinfo/2.1":
-			nodeinfo();    //	Optional. Static.
-		case rawurldecode( $username ):
-		case "@" . rawurldecode( $username ):	//	Some software assumes usernames start with an `@`
-			username();    //	Mandatory. Static
-		case "following":
-			following();          //	Mandatory. Can be static or dynamic.
-		case "followers":
-			followers( $path );   //	Mandatory. Can be static or dynamic.
-		case "followers_synchronization" :
-			followers_synchronization();	//	Optional. Used for showing followers
-		case "inbox":
-			inbox();       //	Mandatory.
-		case "outbox":    
-			outbox();      //	Optional. Dynamic.
-		case "action/send":      
-			send();        //	API for posting content to the Fediverse.
-		case "action/users":      
-			action_users();      //	API for interacting with Fediverse users.
-		case "post":      
-			view( "post" );  //	Render single post as HTML.
-		case "/":         
-			view( "home" );	//	User interface for seeing what the user has posted.
-		default:
-			header("HTTP/1.1 404 Not Found");	//	Anything else, 404 it.
+		case ".well-known/webfinger":         //	Mandatory. Static.
+			webfinger();   
+		case ".well-known/nodeinfo":          //	Optional. Static.
+			wk_nodeinfo();
+		case ".well-known/host-meta":         //	Optional? Static.
+			meta();
+		case ".well-known/atproto-did":       //	Optional. https://atproto.com/specs/handle#handle-resolution.
+			atproto();
+		case "nodeinfo/2.1":                  //	Optional. Static.
+			nodeinfo();
+		case rawurldecode( $username ):       //	Mandatory. Static
+		case "@" . rawurldecode( $username ): //	Some software assumes usernames start with an `@`
+			username();
+		case "following":                     //	Mandatory. Can be static or dynamic.
+			following();
+		case "followers":                     //	Mandatory. Can be static or dynamic.
+			followers( $path );
+		case "followers_synchronization" :    //	Optional. Used for showing followers
+			followers_synchronization();
+		case "inbox":                         //	Mandatory. Used to receive requests.
+			inbox();
+		case "outbox":                        //	Optional. Dynamic.
+			outbox();
+		case "action/send":                   //	API for posting content to the Fediverse.
+			send();
+		case "action/users":                  //	API for interacting with Fediverse users.
+			action_users();
+		case "post":                          //	Render single post as HTML.
+			view( "post" );
+		case "/":                             //	User interface for seeing what the user has posted.
+			view( "home" );
+		default:                              //	Anything else, 404 it.
+			header("HTTP/1.1 404 Not Found");
 			die();
 	}
 
@@ -191,8 +191,8 @@
 			"manuallyApprovesFollowers" =>  false,
 			             "discoverable" =>  true,
 						    "indexable" =>  true,
-			                "published" => "($birthday}",
-			              "alsoKnownAs" => "($aka}",
+			                "published" => "{$birthday}",
+			              "alsoKnownAs" => "{$aka}",
 			"icon" => [
 				     "type" => "Image",
 				"mediaType" => "image/png",
@@ -229,7 +229,7 @@
 
 		//	Sort users by most recent first.
 		usort( $following_files, function( $a, $b ) {
-			return filemtime($b) - filemtime($a);
+			return filemtime( $b ) - filemtime( $a );
 		});
 
 		//	Create a list of all accounts being followed.
@@ -240,7 +240,7 @@
 		}
 
 		//	Which page, if any, has been requested?
-		if ( !isset($_GET["page"]) ) {
+		if ( !isset( $_GET["page"] ) ) {
 			//	No page, so show the link to the pagination.
 			$following = array(
 				"@context" => "https://www.w3.org/ns/activitystreams",
@@ -299,7 +299,7 @@
 
 		//	Sort users by most recent first.
 		usort( $follower_files, function( $a, $b ) {
-			return filemtime($b) - filemtime($a);
+			return filemtime( $b ) - filemtime( $a );
 		});
 
 		//	Create a list of everyone being followed.
@@ -310,7 +310,7 @@
 		}
 
 		//	Which page, if any, has been requested?
-		if ( !isset($_GET["page"]) ) {
+		if ( !isset( $_GET["page"] ) ) {
 			//	No page, so show the link to the pagination.
 			$followers = array(
 				"@context" => "https://www.w3.org/ns/activitystreams",
@@ -692,7 +692,7 @@ XML;
 
 		if ( "post" == $style ) {
 			//	Which post, if any, has been requested?
-			if ( isset($_GET["id"]) ) {
+			if ( isset( $_GET["id"] ) ) {
 				$filename = $directories["posts"] . "/" . $_GET["id"] . ".json";
 				$postData = json_decode( 
 					file_get_contents( $filename, true )
@@ -889,7 +889,7 @@ HTML;
 	//	Send Endpoint:
 	//	This takes the submitted message and checks the password is correct.
 	//	It reads all the followers' data in `data/followers`.
-	//	It constructs a list of shared inboxes and unique inboxes.
+	//	It builds a list of shared inboxes and unique inboxes.
 	//	It sends the message to every server that is following this account.
 	function send() {
 		global $password, $server, $username, $directories, $language;
@@ -952,7 +952,7 @@ HTML;
 				$alt = "";
 			}
 
-			//	Construct the attachment value for the post.
+			//	Build the attachment value for the post.
 			$attachment = array( [
 				"type"      => "Image",
 				"mediaType" => "{$image_mime}",
@@ -969,7 +969,7 @@ HTML;
 		//	Outgoing Message ID.
 		$guid = uuid();
 
-		//	Construct the Note.
+		//	Build the Note.
 		//	`contentMap` is used to prevent unnecessary "translate this post" pop ups.
 		$note = [
 			"@context"     => array(
@@ -989,7 +989,7 @@ HTML;
 			"interactionPolicy" => array( "canQuote" => array( "automaticApproval" =>  "https://www.w3.org/ns/activitystreams#Public" ) )
 		];
 
-		//	Construct the Message.
+		//	Build the Message.
 		//	The audience is public and it is sent to all followers.
 		$message = [
 			"@context" => "https://www.w3.org/ns/activitystreams",
@@ -1048,7 +1048,7 @@ HTML;
 
 		//	Check for errors.
 		if( curl_errno( $ch ) ) {
-			$error_message = curl_error( $ch ) . "\ninbox: {$inbox}\nmessage: " . json_encode($message);
+			$error_message = curl_error( $ch ) . "\ninbox: {$inbox}\nmessage: " . json_encode( $message );
 			save_log( "Error", $error_message );
 			return false;
 		}
@@ -1091,9 +1091,9 @@ HTML;
 		//	This splits the requests into chunks.
 		//	Larger numbers will send quicker, but lower numbers are more reliable.
 		$batchSize = 15;
-		$batches = array_chunk($inboxes, $batchSize);
+		$batches = array_chunk( $inboxes, $batchSize );
 
-		foreach ($batches as $batch) {
+		foreach ( $batches as $batch ) {
 	
 			//	Prepare to use the multiple cURL handle.
 			//	This makes it more efficient to send many simultaneous messages.
@@ -1140,7 +1140,7 @@ HTML;
 
 					//	Store the response for this handle.
 					//	Use the URL as the array key.
-					$responses[ curl_getinfo($ch, CURLINFO_EFFECTIVE_URL) ] = http_headers_to_array( curl_multi_getcontent( $ch ) );
+					$responses[ curl_getinfo( $ch, CURLINFO_EFFECTIVE_URL ) ] = http_headers_to_array( curl_multi_getcontent( $ch ) );
 
 					//	Remove and close the handle.
 					curl_multi_remove_handle( $mh, $ch );
@@ -1183,7 +1183,7 @@ HTML;
 			$hashtags[] = $match;
 		}
 
-		//	Construct the tag value for the note object.
+		//	Build the tag value for the note object.
 		$tags = [];
 		foreach ( $hashtags as $hashtag ) {
 			$tags[] = array(
@@ -1208,7 +1208,7 @@ HTML;
 			$usernames[] = $match;
 		}
 
-		//	Construct the mentions value for the note object.
+		//	Build the mentions value for the note object.
 		//	This goes in the generic "tag" property.
 		//	TODO: Add this to the CC field & appropriate inbox.
 		foreach ( $usernames as $username ) {
@@ -1224,11 +1224,11 @@ HTML;
 			$content = str_replace( $username, $username_link, $content );
 		}
 
-		//	Construct HTML breaks from carriage returns and line breaks.
+		//	Create HTML breaks from carriage returns and line breaks.
 		$linebreak_patterns = array( "\r\n", "\r", "\n" ); //	Variations of line breaks found in raw text.
 		$content = str_replace( $linebreak_patterns, "<br/>", $content );
 		
-		//	Construct the content.
+		//	Build the content.
 		$content = "<p>{$content}</p>";
 
 		return [
@@ -1404,7 +1404,7 @@ HTML;
 		//	Is there a significant difference between the Date header and the published timestamp?
 		//	Two minutes chosen because Friendica is frequently more than a minute skewed.
 		$published = $body["published"];
-		$publishedDatetime = new DateTime($published);
+		$publishedDatetime = new DateTime( $published );
 		//	Calculate the time difference in seconds.
 		$timeDifference = abs( $publishedDatetime->getTimestamp() - $headerDatetime->getTimestamp() );
 		if ( $timeDifference > 120 ) { 
