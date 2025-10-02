@@ -68,7 +68,7 @@ r = requests.post("https://test.example.com/action/send", data=data, files=files
 
 ### Follow an account
 
-1. To post a message:
+1. To follow an account:
 ```python
 import requests
 data = { "password": "your-password-here", "action": "Follow", "user": "@name@example.com" }
