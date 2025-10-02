@@ -121,7 +121,7 @@
 		case "/":                             //	User interface for seeing what the user has posted.
 			view( "home" );
 		default:                              //	Anything else, 404 it.
-			header("HTTP/1.1 404 Not Found");
+			http_response_code( 404 );
 			die();
 	}
 
@@ -390,7 +390,7 @@
 		$host = filter_var( $host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME );
 		if ( $host == false )	{
 			//	Something dodgy is going on!
-			header( "HTTP/1.1 401 Unauthorized" );
+			http_response_code( 401 );
 			echo "Bad domain value";
 			die();
 		}
@@ -439,7 +439,7 @@
 		if ( "Follow" == $inbox_type ) { 
 			//	Validate HTTP Message Signature.
 			if ( !verifyHTTPSignature() ) { 
-				header("HTTP/1.1 401 Unauthorized");
+				http_response_code( 401 );
 				die(); 
 			}
 
@@ -491,12 +491,16 @@
 			     "Like"     == $inbox_type || 
 			     "Create"   == $inbox_type ||
 			     "Announce" == $inbox_type ) { 
-				//	TODO: Better HTTP header
+				//	Pretend to accept the message.
+				http_response_code( 202 );
 				die(); 
 			}
 
 			//	Validate HTTP Message Signature.
-			if ( !verifyHTTPSignature() ) { die(); }
+			if ( !verifyHTTPSignature() ) { 
+				http_response_code( 401 );
+				die(); 
+			}
 
 			//	Do something with the message.
 			if ( "Undo" == $inbox_type ) { 
@@ -507,6 +511,8 @@
 				quoteAccept( $inbox_message );
 			} else {
 				//	Ignore everything else.
+				//	Send a fake accept header.
+				http_response_code( 202 );
 				die();
 			}
 		}
@@ -516,7 +522,9 @@
 		$inbox_filename = $uuid . "." . urlencode( $inbox_type ) . ".json";
 		file_put_contents( $directories["inbox"] . "/" . "{$inbox_filename}", json_encode( $inbox_message ) );
 		prune_logs( $directories["inbox"], "*.json" );
-
+		
+		//	Let the server know the request has been processed.
+		http_response_code( 200 );
 		die();
 	}
 
@@ -896,7 +904,7 @@ HTML;
 
 		//	Does the posted password match the stored password?
 		if( $password != $_POST["password"] ) { 
-			header("HTTP/1.1 401 Unauthorized");
+			http_response_code( 401 );
 			echo "Wrong password.";
 			die(); 
 		}
@@ -1019,7 +1027,7 @@ HTML;
 			header( "Location: https://{$server}/posts/{$guid}.json" );
 			die();	
 		} else {
-			header("HTTP/1.1 500 Internal Server Error");
+			http_response_code( 500 );
 			echo "ERROR!";
 			die();
 		}
@@ -1272,7 +1280,10 @@ HTML;
 		if( 
 			( filter_var( $url, FILTER_VALIDATE_URL) != true) || 
 			(  parse_url( $url, PHP_URL_SCHEME     ) != "https" )
-		) { die(); }
+		) { 
+			http_response_code( 400 );
+			die(); 
+		}
 
 		//	Split the URl.
 		$url_host  = parse_url( $url, PHP_URL_HOST );
@@ -1296,8 +1307,14 @@ HTML;
 		//	Check for errors.
 		if ( curl_errno( $ch ) || $status_code == 404 ) {
 			//	Handle cURL error.
-			$error_message = curl_error( $ch ) . "\nURl: {$url}\nHeaders: " . json_encode( $headers );
+			$error_message = curl_error( $ch ) . "\n".
+				"Status: {$status_code}\n".
+				"URl: {$url}\n" .
+				"Headers: " . json_encode( $headers );
 			save_log( "Error", $error_message );
+			//	Return an OK message.
+			//	This stops some servers from bombarding us with repeated messages.
+			http_response_code( 200 );
 			die();
 		} 
 
@@ -1314,7 +1331,7 @@ HTML;
 
 		//	Messages cannot be posted here.
 		if ( $_SERVER["REQUEST_METHOD"] === "POST" ) {
-			header("HTTP/1.1 401 Unauthorized");
+			http_response_code( 401 );
 			die(); 
 		}		
 
@@ -1819,7 +1836,11 @@ HTML;
 		//	Try looking it up in the profile.
 		if ( !isset( $profileInbox ) ) {
 			//	No inbox and no profile? Something has gone wrong!
-			if ( !isset( $profileURl ) ) { echo "No profile" . print_r( $webfinger, true ); die(); }
+			if ( !isset( $profileURl ) ) {
+				http_response_code( 500 );
+				echo "No profile" . print_r( $webfinger, true ); 
+				die(); 
+			}
 
 			//	Get the user's inbox.
 			$profileInbox = $profileData["inbox"];
@@ -1840,7 +1861,11 @@ HTML;
 		global $password, $server, $username, $directories;
 
 		//	Does the POSTed password match the stored password?
-		if( $password != $_POST["password"] ) { echo "Wrong Password!"; die(); }
+		if( $password != $_POST["password"] ) { 
+			http_response_code( 401 );
+			echo "Wrong Password!"; 
+			die(); 
+		}
 
 		//	Get the POSTed content.
 		$user   = $_POST["user"];
@@ -1852,6 +1877,7 @@ HTML;
 			default => true,
 		} ) {
 			//	Discard it, no further processing.
+			http_response_code( 500 );
 			echo "{$action} not supported";
 			die();
 		}
@@ -1930,9 +1956,11 @@ HTML;
 			unlink( $directories["following"] . "/" . "{$following_filename}.json" );
 
 			//	Let the user know it worked.
+			http_response_code( 200 );
 			echo "{$user} {$action}ed!";
 		} else if ( "Unblock" == $action ) {
 			//	Let the user know it worked.
+			http_response_code( 200 );
 			echo "{$user} {$action}ed!";
 		}
 		die();
