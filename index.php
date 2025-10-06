@@ -698,6 +698,7 @@ XML;
 		global $username, $server, $realName, $summary, $directories;
 		$rawUsername = rawurldecode( $username );
 
+		$message_files = array();
 		if ( "post" == $style ) {
 			//	Which post, if any, has been requested?
 			if ( isset( $_GET["id"] ) ) {
@@ -711,7 +712,6 @@ XML;
 			}
 		} else {
 			$h1 = "HomePage";
-			$directory = "posts";
 			//	Get all the files in the directory
 			$message_files = array_reverse( glob( "posts" . "/" . "*.json") );
 		}
@@ -787,10 +787,6 @@ HTML;
 		//	Ensure messages are in the right order.
 		$messages_ordered = [];
 		foreach ( $message_files as $message_file ) {
-			//	Split the filename
-			$file_parts = explode( ".", $message_file );
-			$type = $file_parts[1];
-
 			//	Get the contents of the JSON.
 			$message = json_decode( file_get_contents( $message_file ), true );
 
@@ -832,29 +828,17 @@ HTML;
 			$actorArray    = explode( "/", $actor );
 			$actorName     = end( $actorArray );
 			$actorServer   = parse_url( $actor, PHP_URL_HOST );
-			$actorUsername = "@{$actorName}@{$actorServer}";
 			
 			//	Make i18n usernames readable and safe.
 			$actorName = htmlspecialchars( rawurldecode( $actorName ) );
 			$actorHTML = "<a href=\"$actor\">@{$actorName}</a>";
-	
-			//	What type of message is this?
-			$type = $message["type"];
 
 			//	Get the HTML content.
 			$content = $message["content"];
 
 			//	Sanitise the HTML.
 			$content = strip_tags( $content, $allowed_elements );
-
-			//	Is there is a Content Warning?
-			if ( isset( $object["summary"] ) ) {
-				$summary = $object["summary"];
-				$summary = strip_tags( $summary, $allowed_elements );
-				//	Hide the content until the user interacts with it.
-				$content = "<details><summary>{$summary}</summary>{$content}</details>"; 
-			}
-
+			
 			//	Add any images.
 			if ( isset( $object["attachment"] ) ) {
 				foreach ( $object["attachment"] as $attachment ) {						
