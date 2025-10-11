@@ -707,13 +707,12 @@ XML;
 				);
 
 				$h1 = strip_tags( $postData->content );
-				$message_files = ["posts" . "/" . $_GET["id"] . ".json"];
+				$message_files = [$filename];
 			}
 		} else {
 			$h1 = "HomePage";
-			$directory = "posts";
 			//	Get all the files in the directory
-			$message_files = array_reverse( glob( "posts" . "/" . "*.json") );
+			$message_files = array_reverse( glob( $directories["posts"] . "/" . "*.json") );
 		}
 		
 		//	Counters for followers, following, and posts
@@ -787,10 +786,6 @@ HTML;
 		//	Ensure messages are in the right order.
 		$messages_ordered = [];
 		foreach ( $message_files as $message_file ) {
-			//	Split the filename
-			$file_parts = explode( ".", $message_file );
-			$type = $file_parts[1];
-
 			//	Get the contents of the JSON.
 			$message = json_decode( file_get_contents( $message_file ), true );
 
