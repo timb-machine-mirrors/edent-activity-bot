@@ -708,12 +708,12 @@ XML;
 				);
 
 				$h1 = strip_tags( $postData->content );
-				$message_files = ["posts" . "/" . $_GET["id"] . ".json"];
+				$message_files = [$filename];
 			}
 		} else {
 			$h1 = "HomePage";
 			//	Get all the files in the directory
-			$message_files = array_reverse( glob( "posts" . "/" . "*.json") );
+			$message_files = array_reverse( glob( $directories["posts"] . "/" . "*.json") );
 		}
 		
 		//	Counters for followers, following, and posts
