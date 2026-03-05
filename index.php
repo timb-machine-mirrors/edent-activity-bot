@@ -105,7 +105,7 @@
 		case "following":                     //	Mandatory. Can be static or dynamic.
 			following();
 		case "followers":                     //	Mandatory. Can be static or dynamic.
-			followers( $path );
+			followers();
 		case "followers_synchronization" :    //	Optional. Used for showing followers
 			followers_synchronization();
 		case "inbox":                         //	Mandatory. Used to receive requests.
@@ -128,7 +128,7 @@
 	//	The WebFinger Protocol is used to identify accounts.
 	//	It is requested with `example.com/.well-known/webfinger?resource=acct:username@example.com`
 	//	This server only has one user, so it ignores the query string and always returns the same details.
-	function webfinger() {
+	function webfinger():null {
 		global $username, $server;
 
 		//	Build the response.
@@ -149,7 +149,7 @@
 
 	//	User:
 	//	Requesting `example.com/username` returns a JSON document with the user's information.
-	function username() {
+	function username():null {
 		global $username, $realName, $summary, $birthday, $oldName, $server, $key_public;
 
 		//	Was HTML requested?
@@ -167,9 +167,9 @@
 		//	Has this user been migrated from a different account?
 		//	If so, they will have an "alsoKnownAs" which needs to be part of their profile.
 		if ( "" != $oldName ) {
-			$aka = [ "{$oldName}" ];
+			$aka = "{$oldName}";
 		} else {
-			$aka = [];
+			$aka = "";
 		}
 	
 		//	Build the user.
@@ -219,7 +219,7 @@
 	//	The information here is self-attested. So you can lie and use any number you want.
 	//	Pagination rules as per:
 	//	https://socialhub.activitypub.rocks/t/list-of-followers-isnt-available-to-mastodon/4717/9
-	function following() {
+	function following():null {
 		global $server, $directories;
 
 		//	Get all the files.
@@ -287,7 +287,7 @@
 		die();
 	}
 
-	function followers() {
+	function followers():null {
 		global $server, $directories, $username;
 		//	The number of followers is self-reported.
 		//	You can set this to any number you like.
@@ -357,7 +357,7 @@
 		die();
 	}
 
-	function followers_synchronization() {
+	function followers_synchronization():null {
 		//	This is a Follower Synchronisation request.
 		//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
 		global $directories, $server;
@@ -425,7 +425,7 @@
 
 	//	Inbox:
 	//	The `/inbox` is the main server. It receives all requests. 
-	function inbox() {
+	function inbox():null {
 		global $body, $server, $username, $key_private, $directories;
 
 		//	Get the message, type, and ID.
@@ -532,7 +532,7 @@
 	//	Every message sent should have a unique ID. 
 	//	This can be anything you like. Some servers use a random number.
 	//	I prefer a date-sortable string.
-	function uuid( $message = null) {
+	function uuid( array|null $message = null):string {
 		//	UUIDs that this server *sends* will be [timestamp]-[random].
 		//	`65e99ab4-5d43-f074-b43e-463f9c5cf05c`
 		if ( is_null( $message ) ) {
@@ -562,7 +562,7 @@
 	//	Every message that your server sends needs to be cryptographically signed with your Private Key.
 	//	This is a complicated process.
 	//	Please read https://blog.joinmastodon.org/2018/07/how-to-make-friends-and-verify-requests/ for more information.
-	function generate_signed_headers( $message, $host, $path, $method ) {
+	function generate_signed_headers( array|null $message, string $host, string $path, string $method ):array {
 		global $server, $username, $key_private;
 	
 		//	Location of the Public Key.
@@ -640,12 +640,15 @@
 				   "Signature: {$signature_header}",
 				      "Accept: application/activity+json, application/json",
 			);
+		} else {
+			//	PATCH, DELETE, and other HTTP methods are unsupported.
+			$headers = array();
 		}
 
 		return $headers;
 	}
 
-	function followers_digest( $host ) {
+	function followers_digest( string $host ):string {
 		global $server, $directories;
 
 		//	Get all the current followers.
@@ -678,7 +681,7 @@
 	}
 
 	//	Mastodon `.well-known/host-meta`
-	function meta() {
+	function meta():null {
 		global $server;
 
 		header( "Content-Type: application/xrd+xml" );
@@ -694,7 +697,7 @@ XML;
 
 	//	User Interface for Homepage.
 	//	This creates a basic HTML page. This content appears when someone visits the root of your site.
-	function view( $style ) {
+	function view( string $style ):null {
 		global $username, $server, $realName, $summary, $directories;
 		$rawUsername = rawurldecode( $username );
 
@@ -709,6 +712,8 @@ XML;
 
 				$h1 = strip_tags( $postData->content );
 				$message_files = [$filename];
+			} else {
+				$h1 = "";
 			}
 		} else {
 			$h1 = "HomePage";
@@ -883,7 +888,7 @@ HTML;
 	//	It reads all the followers' data in `data/followers`.
 	//	It builds a list of shared inboxes and unique inboxes.
 	//	It sends the message to every server that is following this account.
-	function send() {
+	function send():null {
 		global $password, $server, $username, $directories, $language;
 
 		//	Does the posted password match the stored password?
@@ -1020,7 +1025,7 @@ HTML;
 
 	//	POST a signed message to a single inbox.
 	//	Used for sending Accept messages to follow requests and Quotes.
-	function sendMessageToSingle( $inbox, $message ) {
+	function sendMessageToSingle( string $inbox, $message ):bool {
 
 		//	Which inbox is this going to?
 		$inbox_host  = parse_url( $inbox, PHP_URL_HOST );
@@ -1052,7 +1057,7 @@ HTML;
 	}
 
 	//	POST a signed message to the inboxes of all followers.
-	function sendMessageToFollowers( $message ) {
+	function sendMessageToFollowers( $message ):bool {
 		global $directories;
 		//	Read existing followers.
 		$followers = glob( $directories["followers"] . "/" . "*.json" );
@@ -1156,7 +1161,7 @@ HTML;
 	//	Content can be plain text.
 	//	To add clickable links and hashtags, it needs to be turned into HTML.
 	//	Tags are also included separately in the note.
-	function process_content( $content ) {
+	function process_content( string $content ):array {
 		global $server;
 
 		//	Convert any URls into hyperlinks.
@@ -1230,7 +1235,7 @@ HTML;
 	}
 
 	//	When given the URl of a post, this looks up the post, finds the user, then returns their inbox or shared inbox.
-	function getInboxFromMessageURl( $url ) {
+	function getInboxFromMessageURl( string $url ):string|null {
 		
 		//	Get details about the message.
 		$messageData = getDataFromURl( $url );
@@ -1259,7 +1264,7 @@ HTML;
 	}
 
 	//	GET a request to a URl and returns structured data.
-	function getDataFromURl ( $url ) {
+	function getDataFromURl ( string $url ):array {
 		//	Check this is a valid https address.
 		if( 
 			( filter_var( $url, FILTER_VALIDATE_URL) != true) || 
@@ -1310,7 +1315,7 @@ HTML;
 
 	//	The Outbox contains a date-ordered list (newest first) of all the user's posts.
 	//	This is optional.
-	function outbox() {
+	function outbox():null {
 		global $server, $username, $directories;
 
 		//	Messages cannot be posted here.
@@ -1353,7 +1358,7 @@ HTML;
 	//	Verify the signature sent with the message.
 	//	This is optional.
 	//	It is *very* confusing!
-	function verifyHTTPSignature() {
+	function verifyHTTPSignature():bool|null {
 		global $input, $body;
 
 		//	What type of message is this?
@@ -1575,7 +1580,7 @@ HTML;
 	//	The NodeInfo Protocol is used to identify servers.
 	//	It is looked up with `example.com/.well-known/nodeinfo`
 	//	See https://nodeinfo.diaspora.software/
-	function wk_nodeinfo() {
+	function wk_nodeinfo():null {
 		global $server;
 
 		$nodeinfo = array(
@@ -1595,7 +1600,7 @@ HTML;
 	//	The NodeInfo Protocol is used to identify servers.
 	//	It is looked up with `example.com/.well-known/nodeinfo` which points to this resource
 	//	See http://nodeinfo.diaspora.software/docson/index.html#/ns/schema/2.0#$$expand
-	function nodeinfo() {
+	function nodeinfo():null {
 		global $directories;
 
 		//	Get all posts.
@@ -1636,7 +1641,7 @@ HTML;
 	//	Set the username for BSky accounts.
 	//	It is looked up with `example.com/.well-known/atproto-did`
 	//	See https://atproto.com/specs/handle#handle-resolution
-	function atproto() {
+	function atproto():null {
 		global $atproto;
 		header( "Content-Type:text/plain" );
 		echo $atproto;
@@ -1644,7 +1649,7 @@ HTML;
 	}
 
 	//	Perform the Undo action requested.
-	function undo( $message ) { 
+	function undo( $message ):null { 
 		global $directories;
 
 		//	Get some basic data.
@@ -1702,11 +1707,12 @@ HTML;
 				break;
 			}
 		}
+		return null;
 	}
 
 	//	Accept the request to quote.
 	//	https://codeberg.org/fediverse/fep/src/branch/main/fep/044f/fep-044f.md
-	function quoteAccept( $message ) { 
+	function quoteAccept( $message ):null { 
 		global $server, $username, $directories;
 
 		//	Get some basic data.
@@ -1783,12 +1789,14 @@ HTML;
 
 		//	Sign & send the request to the quoter's server.
 		sendMessageToSingle( $quoter_inbox, $message );
+
+		return null;
 	}
 
 	//	Turn @user@example.com into
 	//	Profile: https://example.com/users/user
 	//	Inbox: https://example.com/system/SharedInbox
-	function getUserDetails( $username ) {
+	function getUserDetails( string $username ):array {
 
 		//	Split the user (@user@example.com) into username and server.
 		list( , $follow_name, $follow_server ) = explode( "@", $username );
@@ -1801,6 +1809,7 @@ HTML;
 		//	Get the link to the user.
 		//	The WebFinger *may* contain a link to the user's Inbox or Shared Inbox.
 		$profileInbox = null;
+		$profileURl   = null;
 		foreach( $webfinger["links"] as $link ) {
 			if ( "inbox" == $link["rel"] ) {
 				$profileInbox = $link["href"];
@@ -1841,7 +1850,7 @@ HTML;
 	//	First it looks up the external user's details.
 	//	Then it sends a follow / unfollow / block / unblock request.
 	//	If the follow request is accepted, it saves the details in `data/following/` as a JSON file.
-	function action_users() {
+	function action_users():null {
 		global $password, $server, $username, $directories;
 
 		//	Does the POSTed password match the stored password?
@@ -1918,6 +1927,9 @@ HTML;
 					"object" => $profileURl
 			  )
 			];
+		} else {
+			//	Unknown message type.
+			die();
 		}
 
 		//	Sign & send the request.
@@ -1950,7 +1962,7 @@ HTML;
 		die();
 	} 
 
-	function save_log( $type, $message ) {
+	function save_log( string $type, $message ):null {
 		global $directories;
 
 		//	UUIDs that this server *saves* will be [timestamp]-[type]
@@ -1967,9 +1979,11 @@ HTML;
 
 		//	Delete any excess logs.
 		prune_logs( $directories["logs"], "*.txt" );
+
+		return null;
 	}
 
-	function http_headers_to_array( $content ) {
+	function http_headers_to_array( string $content ):array {
 		$headers = [];
 
 		//	Split by newline.
@@ -1992,7 +2006,7 @@ HTML;
 	//	ActivityPub is a *very* "chatty" protocol.
 	//	While the log files are small, there can be many of them.
 	//	This deletes older log files.
-	function prune_logs( $directory, $filetype="*.*" ) {
+	function prune_logs( string $directory, string $filetype="*.*" ):null {
 		global $maxLogs;
 
 		$maxLogs = intval( $maxLogs );
@@ -2018,6 +2032,7 @@ HTML;
 				}
 			}
 		}
+		return null;
 	}
 //	"One to stun, two to kill, three to make sure"
 die();
