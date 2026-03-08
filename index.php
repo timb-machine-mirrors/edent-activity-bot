@@ -39,8 +39,8 @@
 
 	//	Generate locally or from https://cryptotools.net/rsagen
 	//	Newlines must be replaced with "\n".
-	$key_private = str_replace('\n', "\n", $env["KEY_PRIVATE"] );
-	$key_public  = str_replace('\n', "\n", $env["KEY_PUBLIC"]  );
+	$key_private = str_replace( search: '\n', replace: "\n", subject: $env["KEY_PRIVATE"] );
+	$key_public  = str_replace( search: '\n', replace: "\n", subject: $env["KEY_PUBLIC"]  );
 
 	//	Password for sending messages.
 	$password = $env["PASSWORD"];
@@ -78,7 +78,7 @@
 
 	//	Get the information sent to this server.
 	$input = file_get_contents( "php://input" );
-	$body  = json_decode( $input, true );
+	$body  = json_decode( json: $input, associative: true );
 	//	Format it nicely for the logs.
 	$bodyData = print_r( $body, true );
 	
@@ -426,7 +426,7 @@
 	//	Inbox:
 	//	The `/inbox` is the main server. It receives all requests. 
 	function inbox():null {
-		global $body, $server, $username, $key_private, $directories;
+		global $body, $server, $username, $directories;
 
 		//	Get the message, type, and ID.
 		$inbox_message = $body;
@@ -579,7 +579,7 @@
 			//	Encode the message object to JSON.
 			$message_json = json_encode( $message );
 			//	Generate signing variables.
-			$hash   = hash( "sha256", $message_json, true );
+			$hash   = hash( algo: "sha256", data: $message_json, binary: true );
 			$digest = base64_encode( $hash );
 
 			//	Sign the path, host, date, and digest.
@@ -667,10 +667,10 @@
 		}
 
 		//	Get the XOR of the SHA256 hashes.
-		$xor_result = array_fill( 0, 32, 0 );	//	SHA256 hashes are 32 bytes long.
+		$xor_result = array_fill( start_index: 0, count: 32, value: 0 );	//	SHA256 hashes are 32 bytes long.
 
 		foreach ( $items_filtered as $item ) {
-			$hash = hash( "sha256", $item, true );
+			$hash = hash( algo: "sha256", data: $item, binary: true );
 			for ( $i = 0; $i < 32; $i++ ) {
 				$xor_result[$i] ^= ord( $hash[$i] );	//	XOR each byte.
 			}
@@ -786,7 +786,7 @@ echo <<< HTML
 HTML;
 
 		//	There may be lots of messages. The UI will only show 1,000.
-		$message_files = array_slice( $message_files, 0, 1000 ); 
+		$message_files = array_slice( array: $message_files, offset: 0, length: 1000 ); 
 
 		//	Loop through the messages, get their content:
 		//	Ensure messages are in the right order.
@@ -832,7 +832,6 @@ HTML;
 			//	Assume that what comes after the final `/` in the URl is their name.
 			$actorArray    = explode( "/", $actor );
 			$actorName     = end( $actorArray );
-			$actorServer   = parse_url( $actor, PHP_URL_HOST );
 			
 			//	Make i18n usernames readable and safe.
 			$actorName = htmlspecialchars( rawurldecode( $actorName ) );
@@ -1008,7 +1007,7 @@ HTML;
 		echo str_repeat("😆", 4097);
 		flush();
 	
-		//	Send the message either publicly or privately.
+		//	Send the message to the Fediverse either publicly or privately.
 		if ( $cc == null ) {
 			$messageSent = sendMessageToSingle( $profileInbox, $message );
 		} else {
@@ -1049,7 +1048,6 @@ HTML;
 
 		//	Save the log file.
 		save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message ) . "\n\n" . 	$response );
-		curl_close( $ch );
 		return true;
 	}
 
@@ -1069,13 +1067,13 @@ HTML;
 			//	If you have lots of followers on a single server, you only need to send the message once.
 			if( isset( $follower_info["endpoints"]["sharedInbox"] ) ) {
 				$sharedInbox = $follower_info["endpoints"]["sharedInbox"];
-				if ( !in_array( $sharedInbox, $inboxes ) ) { 
+				if ( !in_array( needle: $sharedInbox, haystack: $inboxes ) ) { 
 					$inboxes[] = $sharedInbox; 
 				}
 			} else {
 				//	If not, use the individual inbox.
 				$inbox = $follower_info["inbox"];
-				if ( !in_array( $inbox, $inboxes ) ) { 
+				if ( !in_array( needle: $inbox, haystack: $inboxes ) ) { 
 					$inboxes[] = $inbox; 
 				}
 			}
@@ -1138,7 +1136,6 @@ HTML;
 
 					//	Remove and close the handle.
 					curl_multi_remove_handle( $mh, $ch );
-					curl_close( $ch );
 				}
 
 				if ( $active ) {
@@ -1302,10 +1299,7 @@ HTML;
 			//	This stops some servers from bombarding us with repeated messages.
 			http_response_code( 200 );
 			die();
-		} 
-
-		//	Close cURL session.
-		curl_close( $ch );
+		}
 
 		return json_decode( $urlJSON, true );
 	}
@@ -1432,7 +1426,7 @@ HTML;
 
 		//	Usually in the form `SHA-256=Ofv56Jm9rlowLR9zTkfeMGLUG1JYQZj0up3aRPZgT0c=`
 		//	The Base64 encoding may have multiple `=` at the end. So split this at the first `=`
-		$digestData = explode( "=", $digestString, 2 );
+		$digestData = explode( separator: "=", string: $digestString, limit: 2 );
 		$digestAlgorithm = $digestData[0];
 		$digestHash = $digestData[1];
 
@@ -1446,7 +1440,7 @@ HTML;
 		}
 
 		//	Manually calculate the digest based on the data sent.
-		$digestCalculated = base64_encode( hash( $digestAlgorithm, $input, true ) );
+		$digestCalculated = base64_encode( hash( algo: $digestAlgorithm, data: $input, binary: true ) );
 
 		//	Does our calculation match what was sent?
 		if ( !( $digestCalculated == $digestHash ) ) { 
@@ -1515,12 +1509,12 @@ HTML;
 
 			//	Save headers and request data to the timestamped file in the logs directory.
 			$message = 
-				"Original Body:\n"              . print_r( $body, true )             . "\n\n" .
-				"Original Headers:\n"           . print_r( $headers, true )          . "\n\n" .
-				"Signature Headers:\n"          . print_r( $signatureHeaders, true ) . "\n\n" .
-				"publicKeyURL:\n"               . print_r( $publicKeyURL, true )     . "\n\n" .
-				"publicKey:\n"                  . print_r( $publicKey, true )        . "\n\n" .
-				"actorPublicKey:\n"             . print_r( $actorPublicKey, true )   . "\n";
+				"Original Body:\n"     . print_r( $body, true )             . "\n\n" .
+				"Original Headers:\n"  . print_r( $headers, true )          . "\n\n" .
+				"Signature Headers:\n" . print_r( $signatureHeaders, true ) . "\n\n" .
+				"publicKeyURL:\n"      . print_r( $publicKeyURL, true )     . "\n\n" .
+				"publicKey:\n"         . print_r( $publicKey, true )        . "\n\n" .
+				"actorPublicKey:\n"    . print_r( $actorPublicKey, true )   . "\n";
 
 			save_log( $filename, $message );
 			return false;
@@ -1540,10 +1534,10 @@ HTML;
 		//	Finally! Calculate whether the signature is valid.
 		//	Returns 1 if verified, 0 if not, false or -1 if an error occurred.
 		$verified = openssl_verify(
-			$signatureString, 
-			$signature, 
-			$publicKey, 
-			$algorithm
+			data:       $signatureString, 
+			signature:  $signature, 
+			public_key: $publicKey, 
+			algorithm:  $algorithm
 		);
 
 		//	Convert the result to boolean.
@@ -1612,7 +1606,7 @@ HTML;
 				"version"    => "0.000000001",
 				"repository" => "https://gitlab.com/edent/activity-bot/"
 			),
-			"protocols" => array( "activitypub"),
+			"protocols" => array( "activitypub" ),
 			"services" => array(
 				"inbound"  => array(),
 				"outbound" => array()
@@ -1678,8 +1672,8 @@ HTML;
 		foreach ( $inbox_files as $inbox_file ) {
 			//	Filenames are `data/inbox/[date]-[SHA256 hash0].[Type].json
 			//	Find the position of the first hyphen and the first dot.
-			$hyphenPosition = strpos( $inbox_file, '-' );
-			$dotPosition    = strpos( $inbox_file, '.' );
+			$hyphenPosition = strpos( haystack: $inbox_file, needle: '-' );
+			$dotPosition    = strpos( haystack: $inbox_file, needle: '.' );
 			
 			if ( $hyphenPosition !== false && $dotPosition !== false ) {
 				//	Extract the text between the hyphen and the first dot.
