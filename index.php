@@ -57,12 +57,12 @@
 	$server = $_SERVER["SERVER_NAME"];	//	Do not change this!
 
 	//	Some requests require a User-Agent string.
-	define( "USERAGENT", "activitybot-single-php-file/0.0" );
+	define( "USERAGENT", "activity-bot/0.0" );
 
 	//	Set up where to save logs, posts, and images.
 	//	You can change these directories to something more suitable if you like.
 	$data = "data";
-	$directories = array(
+	$directories = [
 		"inbox"      => "{$data}/inbox",
 		"followers"  => "{$data}/followers",
 		"following"  => "{$data}/following",
@@ -70,7 +70,7 @@
 		"posts"      => "posts",
 		"images"     => "images",
 		"quotes"     => "quotes",
-	);
+	];
 	//	Create the directories if they don't already exist.
 	foreach ( $directories as $directory ) {
 		if( !is_dir( $directory ) ) { mkdir( $data ); mkdir( $directory ); }
@@ -132,16 +132,16 @@
 		global $username, $server;
 
 		//	Build the response.
-		$webfinger = array(
+		$webfinger = [
 			"subject" => "acct:{$username}@{$server}",
- 			  "links" => array(
-				array(
+ 			  "links" => [
+				[
 					 "rel" => "self",
 					"type" => "application/activity+json",
 					"href" => "https://{$server}/{$username}"
-				)
-			)
-		);
+				]
+			  ]
+		];
 		header( "Content-Type: application/json" );
 		echo json_encode( $webfinger );
 		die();
@@ -173,7 +173,7 @@
 		}
 	
 		//	Build the user.
-		$user = array(
+		$user = [
 			"@context" => [
 				"https://www.w3.org/ns/activitystreams",
 				"https://w3id.org/security/v1"
@@ -208,7 +208,7 @@
 				"owner"        => "https://{$server}/{$username}",
 				"publicKeyPem" => $key_public
 			]
-		);
+		];
 		header( "Content-Type: application/activity+json" );
 		echo json_encode( $user );
 		die();
@@ -233,7 +233,7 @@
 		});
 
 		//	Create a list of all accounts being followed.
-		$items = array();
+		$items = [];
 		foreach ( $following_files as $following_file ) {
 			$following = json_decode( file_get_contents( $following_file ), true );
 			$items[] = $following["id"];
@@ -242,13 +242,13 @@
 		//	Which page, if any, has been requested?
 		if ( !isset( $_GET["page"] ) ) {
 			//	No page, so show the link to the pagination.
-			$following = array(
+			$following = [
 				"@context" => "https://www.w3.org/ns/activitystreams",
 				      "id" => "https://{$server}/following",
 				    "type" => "OrderedCollection",
 			  "totalItems" => $totalItems,
 				   "first" => "https://{$server}/following?page=1"
-			);
+			];
 			header( "Content-Type: application/activity+json" );
 			echo json_encode( $following );
 			die();
@@ -263,7 +263,7 @@
 		$following_batch = $batches[$page - 1];
 
 		//	Build the list.
-		$following = array(
+		$following = [
 			"@context" => "https://www.w3.org/ns/activitystreams",
 			      "id" => $id,
 			    "type" => "OrderedCollectionPage",
@@ -271,7 +271,7 @@
 		      "partOf" => "https://{$server}/following",
 		"orderedItems" => $following_batch,
 		       "first" => "https://{$server}/following?page=1"
-		);
+		];
 
 		//	Next and Prev pagination links if necessary.
 		if ( $page < sizeof( $batches ) ) {
@@ -303,7 +303,7 @@
 		});
 
 		//	Create a list of everyone being followed.
-		$items = array();
+		$items = [];
 		foreach ( $follower_files as $follower_file ) {
 			$following = json_decode( file_get_contents( $follower_file ), true );
 			$items[] = $following["id"];
@@ -312,13 +312,13 @@
 		//	Which page, if any, has been requested?
 		if ( !isset( $_GET["page"] ) ) {
 			//	No page, so show the link to the pagination.
-			$followers = array(
+			$followers = [
 				"@context" => "https://www.w3.org/ns/activitystreams",
 				      "id" => "https://{$server}/followers",
 				    "type" => "OrderedCollection",
 			  "totalItems" => $totalItems,
 				   "first" => "https://{$server}/followers?page=1"
-			);
+			];
 			header( "Content-Type: application/activity+json" );
 			echo json_encode( $followers );
 			die();
@@ -333,7 +333,7 @@
 		$followers_batch = $batches[$page - 1];
 
 		//	Build the list.
-		$followers = array(
+		$followers = [
 			"@context" => "https://www.w3.org/ns/activitystreams",
 			      "id" => $id,
 			    "type" => "OrderedCollectionPage",
@@ -341,7 +341,7 @@
 		      "partOf" => "https://{$server}/followers",
 		"orderedItems" => $followers_batch,
 		       "first" => "https://{$server}/followers?page=1"
-		);
+		];
 
 		//	Next and Prev pagination links if necessary.
 		if ( $page < sizeof( $batches ) ) {
@@ -411,13 +411,13 @@
 		}
 
 		//	Build the response.
-		$followers = array(
+		$followers = [
 			"@context" => "https://www.w3.org/ns/activitystreams",
 				  "id" => "https://{$server}/followers?domain={$host}",
 				"type" => "OrderedCollection",
 		"orderedItems" => $items_filtered
 
-		);
+		];
 		header( "Content-Type: application/activity+json" );
 		echo json_encode( $followers );
 		die();
@@ -606,7 +606,7 @@
 					"digest='" . followers_digest( $host ) . "'";
 
 			//	Header for POST request.
-			$headers = array(
+			$headers = [
 				        "Host: {$host}",
 				        "Date: {$date}",
 				      "Digest: SHA-256={$digest}",
@@ -614,7 +614,7 @@
 				"Content-Type: application/activity+json",
 				      "Accept: application/activity+json",
   "Collection-Synchronization: {$sync}", 
-			);
+			];
 		} else if ( "GET" == $method ) {	
 			//	Sign the path, host, date - NO DIGEST because there's no message sent.
 			$stringToSign = "(request-target): get $path\nhost: $host\ndate: $date";
@@ -634,22 +634,22 @@
 			$signature_header = 'keyId="' . $keyId . '",algorithm="rsa-sha256",headers="(request-target) host date",signature="' . $signature_b64 . '"';
 
 			//	Header for GET request.
-			$headers = array(
+			$headers = [
 				        "Host: {$host}",
 				        "Date: {$date}",
 				   "Signature: {$signature_header}",
 				      "Accept: application/activity+json, application/json",
-			);
+			];
 		} else {
 			//	PATCH, DELETE, and other HTTP methods are unsupported.
-			$headers = array();
+			$headers = [];
 		}
 
 		return $headers;
 	}
 
 	function followers_digest( string $host ):string {
-		global $server, $directories;
+		global $directories;
 
 		//	Get all the current followers.
 		$follower_files = glob( $directories["followers"] . "/" . "*.json" );
@@ -701,7 +701,7 @@ XML;
 		global $username, $server, $realName, $summary, $directories;
 		$rawUsername = rawurldecode( $username );
 
-		$message_files = array();
+		$message_files = [];
 		if ( "post" == $style ) {
 			//	Which post, if any, has been requested?
 			if ( isset( $_GET["id"] ) ) {
@@ -917,7 +917,7 @@ HTML;
 			$profileInbox = $details["inbox"];
 			$to = $details["profile"];
 			$cc = null;
-			$tags[] = array( "type" => "Mention", "href" => $to, "name" => $dm_name );
+			$tags[] = [ "type" => "Mention", "href" => $to, "name" => $dm_name ];
 		} else {
 			//	This is a public message
 			$to = "https://www.w3.org/ns/activitystreams#Public";
@@ -948,12 +948,12 @@ HTML;
 			}
 
 			//	Build the attachment value for the post.
-			$attachment = array( [
+			$attachment[] = [
 				"type"      => "Image",
 				"mediaType" => "{$image_mime}",
 				"url"       => "https://{$server}/{$image_full_path}",
 				"name"      => "{$alt}"
-			] );
+			];
 		} else {
 			$attachment = [];
 		}
@@ -967,9 +967,9 @@ HTML;
 		//	Build the Note.
 		//	`contentMap` is used to prevent unnecessary "translate this post" pop ups.
 		$note = [
-			"@context"     => array(
+			"@context"     => [
 				"https://www.w3.org/ns/activitystreams"
-			),
+			],
 			"id"           => "https://{$server}/posts/{$guid}.json",
 			"type"         => "Note",
 			"published"    => "{$timestamp}",
@@ -981,7 +981,7 @@ HTML;
 			"cc"           => [$cc],
 			"tag"          => $tags,
 			"attachment"   => $attachment,
-			"interactionPolicy" => array( "canQuote" => array( "automaticApproval" =>  "https://www.w3.org/ns/activitystreams#Public" ) )
+			"interactionPolicy" => [ "canQuote" => [ "automaticApproval" =>  "https://www.w3.org/ns/activitystreams#Public" ] ]
 		];
 
 		//	Build the Message.
@@ -1177,10 +1177,10 @@ HTML;
 		//	Build the tag value for the note object.
 		$tags = [];
 		foreach ( $hashtags as $hashtag ) {
-			$tags[] = array(
+			$tags[] = [
 				"type" => "Hashtag",
 				"name" => "#{$hashtag}",
-			);
+			];
 		}
 
 		//	Add HTML links for hashtags into the text.
@@ -1204,11 +1204,11 @@ HTML;
 		//	TODO: Add this to the CC field & appropriate inbox.
 		foreach ( $usernames as $username ) {
 			list( , $user, $domain ) = explode( "@", $username );
-			$tags[] = array(
+			$tags[] = [
 				"type" => "Mention",
 				"href" => "https://{$domain}/@{$user}",
 				"name" => "{$username}"
-			);
+			];
 
 			//	Add HTML links to usernames.
 			$username_link = "<a href=\"https://{$domain}/@{$user}\">$username</a>";
@@ -1216,7 +1216,7 @@ HTML;
 		}
 
 		//	Create HTML breaks from carriage returns and line breaks.
-		$linebreak_patterns = array( "\r\n", "\r", "\n" ); //	Variations of line breaks found in raw text.
+		$linebreak_patterns = [ "\r\n", "\r", "\n" ]; //	Variations of line breaks found in raw text.
 		$content = str_replace( $linebreak_patterns, "<br/>", $content );
 		
 		//	Build the content.
@@ -1323,22 +1323,22 @@ HTML;
 		$orderedItems = [];
 		foreach ( $posts as $post ) {
 			$postData = json_decode( file_get_contents( $post ), true );
-			$orderedItems[] = array(
+			$orderedItems[] = [
 				"type"   => $postData["type"],
 				"actor"  => "https://{$server}/{$username}",
 				"object" => "https://{$server}/{$post}"
-			);
+			];
 		}
 
 		//	Create User's outbox.
-		$outbox = array(
+		$outbox = [
 			"@context"     => "https://www.w3.org/ns/activitystreams",
 			"id"           => "https://{$server}/outbox",
 			"type"         => "OrderedCollection",
 			"totalItems"   =>  $totalItems,
 			"summary"      => "All the user's posts",
 			"orderedItems" =>  $orderedItems
-		);
+		];
 
 		//	Render the page.
 		header( "Content-Type: application/activity+json" );
@@ -1424,7 +1424,7 @@ HTML;
 		//	It is the hash of the raw input string, in binary, encoded as base64.
 		$digestString = $headers["digest"];
 
-		//	Usually in the form `SHA-256=Ofv56Jm9rlowLR9zTkfeMGLUG1JYQZj0up3aRPZgT0c=`
+		//	Usually in the form `SHA-256=abc…123=`
 		//	The Base64 encoding may have multiple `=` at the end. So split this at the first `=`
 		$digestData = explode( separator: "=", string: $digestString, limit: 2 );
 		$digestAlgorithm = $digestData[0];
@@ -1574,15 +1574,15 @@ HTML;
 	function wk_nodeinfo():null {
 		global $server;
 
-		$nodeinfo = array(
-			"links" => array(
-				array(
+		$nodeinfo = [
+			"links" => [
+				[
 					 "rel" => "self",
 					"type" => "http://nodeinfo.diaspora.software/ns/schema/2.1",
 					"href" => "https://{$server}/nodeinfo/2.1"
-				)
-			)
-		);
+				]
+			]
+				];
 		header( "Content-Type: application/json" );
 		echo json_encode( $nodeinfo );
 		die();
@@ -1599,31 +1599,31 @@ HTML;
 		//	Number of posts.
 		$totalItems = count( $posts );
 
-		$nodeinfo = array(
+		$nodeinfo = [
 			"version" => "2.1",	//	Version of the schema, not the software.
-			"software" => array(
+			"software" => [
 				"name"       => "Single File ActivityPub Server in PHP",
 				"version"    => "0.000000001",
 				"repository" => "https://gitlab.com/edent/activity-bot/"
-			),
-			"protocols" => array( "activitypub" ),
-			"services" => array(
-				"inbound"  => array(),
-				"outbound" => array()
-			),
+			],
+			"protocols" => ["activitypub"],
+			"services" => [
+				"inbound"  => [],
+				"outbound" => []
+			],
 			"openRegistrations" => false,
-			"usage" => array(
-				"users" => array(
+			"usage" => [
+				"users" => [
 					"total" => 1
-				),
+				],
 				"localPosts" => $totalItems
-			),
-			"metadata"=> array(
+			],
+			"metadata"=> [
 				"nodeName" => "activitypub-single-php-file",
 				"nodeDescription" => "This is a single PHP file which acts as an extremely basic ActivityPub server.",
 				"spdx" => "AGPL-3.0-or-later"
-			)
-		);
+			]
+		];
 		header( "Content-Type: application/json" );
 		echo json_encode( $nodeinfo );
 		die();
@@ -1728,16 +1728,16 @@ HTML;
 				"https://www.w3.org/ns/activitystreams",
 				[
 					"gts"                => "https://gotosocial.org/ns#",
-					"QuoteAuthorization" => array(
+					"QuoteAuthorization" => [
 						"@id"   => "https://w3id.org/fep/044f#QuoteAuthorization",
 						"@type" => "@id"
-					),
-					"interactingObject"  => array(
+					],
+					"interactingObject"  => [
 						"@id"   => "gts:interactingObject",
-					),
-					"interactionTarget"  => array(
+					],
+					"interactionTarget"  => [
 						"@id"   => "gts:interactionTarget",
-					)
+					]
 				]
 			],
 			"id"                => "https://{$server}/" . $directories["quotes"] . "/{$stamp_guid}.json",
@@ -1754,19 +1754,19 @@ HTML;
 		$message = [
 			"@context" => [
 				"https://www.w3.org/ns/activitystreams",
-				array( "QuoteRequest" => "https://w3id.org/fep/044f#QuoteRequest" )
+				[ "QuoteRequest" => "https://w3id.org/fep/044f#QuoteRequest" ]
 			],
 			"type"    => "Accept",
 			"to"      => "{$to}",
 			"id"      => "https://{$server}/" . $directories["quotes"] . "/{$guid}.json",
 			"actor"   => "https://{$server}/{$username}",
-			"object"  => array(
+			"object"  => [
 				"type"       => "QuoteRequest",
 				"id"         => "{$id}",
 				"actor"      => "{$to}",
 				"object"     => "{$object}",
 				"instrument" => "{$quoter_post_id}",
-			),
+			],
 			"result" => "https://{$server}/" . $directories["quotes"] . "/{$stamp_guid}.json"
 		];
 		//	Save the message.
@@ -1830,10 +1830,10 @@ HTML;
 			$profileInbox = $profileData["inbox"];
 		}
 
-		return array(
+		return [
 			"profile" => $profileURl,
 			"inbox"   => $profileInbox
-		);
+		];
 
 	}
 
@@ -1889,12 +1889,12 @@ HTML;
 				"id"       => "https://{$server}/{$guid}",
 				"type"     => "Undo",
 				"actor"    => "https://{$server}/{$username}",
-				"object"   => array(
+				"object"   => [
 					//"id" => null,	//	Should be the original ID if possible, but not necessary https://www.w3.org/wiki/ActivityPub/Primer/Referring_to_activities
 					"type" => "Follow",
 					"actor" => "https://{$server}/{$username}",
 					"object" => $profileURl
-			  )
+				]
 			];
 		} else if ( "Block" == $action ) {
 			$message = [
@@ -1911,12 +1911,12 @@ HTML;
 				"id"       => "https://{$server}/{$guid}",
 				"type"     => "Undo",
 				"actor"    => "https://{$server}/{$username}",
-				"object"   => array(
+				"object"   => [
 					//"id" => null,	//	Should be the original ID if possible, but not necessary https://www.w3.org/wiki/ActivityPub/Primer/Referring_to_activities
 					"type" => "Block",
 					"actor" => "https://{$server}/{$username}",
 					"object" => $profileURl
-			  )
+				]
 			];
 		} else {
 			//	Unknown message type.
