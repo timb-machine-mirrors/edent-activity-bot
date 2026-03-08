@@ -43,7 +43,7 @@
 	$key_public  = str_replace( search: '\n', replace: "\n", subject: $env["KEY_PUBLIC"]  );
 
 	//	Password for sending messages.
-	$password = $env["PASSWORD"];
+	$password = $env["PASSWORD"];	//	Generate with password_hash( "Y0ur_p4s5w0rd", PASSWORD_DEFAULT );
 
 	/** No need to edit anything below here. But please go exploring! **/
 
@@ -891,7 +891,7 @@ HTML;
 		global $password, $server, $username, $directories, $language;
 
 		//	Does the posted password match the stored password?
-		if( $password != $_POST["password"] ) { 
+		if ( !password_verify( $_POST["password"], $password ) ) { 
 			http_response_code( 401 );
 			echo "Wrong password.";
 			die(); 
@@ -1845,7 +1845,7 @@ HTML;
 		global $password, $server, $username, $directories;
 
 		//	Does the POSTed password match the stored password?
-		if( $password != $_POST["password"] ) { 
+		if ( !password_verify( $_POST["password"], $password ) ) {
 			http_response_code( 401 );
 			echo "Wrong Password!"; 
 			die(); 
