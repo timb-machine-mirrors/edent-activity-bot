@@ -154,8 +154,8 @@
 
 		//	Was HTML requested?
 		//	If so, probably a browser. Redirect to homepage.
-		foreach (getallheaders() as $name => $value) {
-			if ("Accept" ==	$name) {
+		foreach ( getallheaders() as $name => $value ) {
+			if ( "Accept" == $name ) {
 				$accepts = explode( ",", $value );
 				if ( "text/html" == $accepts[0] ) {
 					header( "Location: https://{$server}/" );
@@ -373,7 +373,7 @@
 		$signatureParts = [];
 		//	Converts 'a=b,c=d e f' into ["a"=>"b", "c"=>"d e f"]
 		               // word="text"
-		preg_match_all('/(\w+)="([^"]+)"/', $signatureHeader, $matches);
+		preg_match_all( '/(\w+)="([^"]+)"/', $signatureHeader, $matches );
 		foreach ( $matches[1] as $index => $key ) {
 			$signatureParts[$key] = $matches[2][$index];
 		}
@@ -925,7 +925,6 @@ HTML;
 			$cc = "https://{$server}/followers";
 		}
 
-
 		//	Is there an image attached?
 		if ( isset( $_FILES["image"]["tmp_name"] ) && ( "" != $_FILES["image"]["tmp_name"] ) ) {
 			//	Get information about the image.
@@ -998,11 +997,17 @@ HTML;
 			"object"   => $note
 		];
 		
-
 		//	Save the permalink.
 		$note_json = json_encode( $note );
 		file_put_contents( $directories["posts"] . "/" . "{$guid}.json", print_r( $note_json, true ) );
 
+		//	Sending the messages can take a long time.
+		//	Send the response first.
+		header( "Location: https://{$server}/posts/{$guid}.json" );
+		//	Fill the buffer to ensure the message can be flushed.
+		echo str_repeat("😆", 4097);
+		flush();
+	
 		//	Send the message either publicly or privately.
 		if ( $cc == null ) {
 			$messageSent = sendMessageToSingle( $profileInbox, $message );
@@ -1011,15 +1016,7 @@ HTML;
 			$messageSent = sendMessageToFollowers( $message );
 		}
 	
-		//	Return the message so the user can see the POST has worked
-		if ( $messageSent ) {
-			header( "Location: https://{$server}/posts/{$guid}.json" );
-			die();	
-		} else {
-			http_response_code( 500 );
-			echo "ERROR!";
-			die();
-		}
+		die();
 	}
 
 
