@@ -1324,9 +1324,19 @@ HTML;
 		foreach ( $posts as $post ) {
 			$postData = json_decode( file_get_contents( $post ), true );
 			$orderedItems[] = [
-				"type"   => $postData["type"],
-				"actor"  => "https://{$server}/{$username}",
-				"object" => "https://{$server}/{$post}"
+				"id"        => "https://{$server}/outbox/?{$post}",
+				"type"      => "Create",
+				"published" => $postData["published"],
+				"actor"     => "https://{$server}/{$username}",
+				"to"        => ["https://www.w3.org/ns/activitystreams#Public"],
+				"cc"        => ["https://{$server}/followers"],
+				"interactionPolicy" => [
+					"canQuote" => [
+						"automaticApproval" => "https://www.w3.org/ns/activitystreams#Public",
+						"always"            => "https://www.w3.org/ns/activitystreams#Public"
+					]
+				],
+				"object" => $postData
 			];
 		}
 
