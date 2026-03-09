@@ -12,7 +12,7 @@ This bot can do the following:
 * 🖼️ Attach images & alt text to a message
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
-* 🗑 Delete posted messages.
+* 🗑 Delete posted messages and their images.
 * 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
 * 🚚 Move followers from an old account
 * 🗨️ Allow quote posts
@@ -28,7 +28,6 @@ That's it! Here's what it *doesn't* do:
 * ❌ Thread replies
 * ❌ Update or edit posts
 * ❌ Upload video or audio
-* ❌ Delete uploaded media
 * ❌ Create polls
 * ❌ Set focus point for images
 * ❌ Set sensitivity for images / blur
@@ -115,7 +114,7 @@ data = { "password": "your-password-here", "guid": "69aeb21a-477d-9f81-96ad-09c6
 r = requests.post("https://test.example.com/action/delete", data=data)
 ```
 
-**Note**: This does *not* delete any media you uploaded.
+**Note**: This *will* delete any media you attached to the post.
 
 ## How this works
 

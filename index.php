@@ -520,7 +520,13 @@
 		}
 		
 		//	If the message is valid, save the message in `/data/inbox/`
-		$uuid = uuid( $inbox_message );
+		//	The message might have its own object.
+		if ( isset( $inbox_message["object"]["id"] ) ) {
+			$messageID = $inbox_message["object"]["id"];
+		} else {
+			$messageID = $inbox_message["id"];
+		}
+		$uuid = uuid( $messageID );
 		$inbox_filename = $uuid . "." . urlencode( $inbox_type ) . ".json";
 		file_put_contents( $directories["inbox"] . "/" . "{$inbox_filename}", json_encode( $inbox_message ) );
 		prune_logs( $directories["inbox"], "*.json" );
@@ -534,10 +540,10 @@
 	//	Every message sent should have a unique ID. 
 	//	This can be anything you like. Some servers use a random number.
 	//	I prefer a date-sortable string.
-	function uuid( array|null $message = null):string {
+	function uuid( string|null $id = null):string {
 		//	UUIDs that this server *sends* will be [timestamp]-[random].
 		//	`65e99ab4-5d43-f074-b43e-463f9c5cf05c`
-		if ( is_null( $message ) ) {
+		if ( is_null( $id ) ) {
 			return sprintf( "%08x-%04x-%04x-%04x-%012x",
 				time(),
 				mt_rand(0, 0xffff),
@@ -548,14 +554,6 @@
 		} else {
 			//	UUIDs that this server *saves* will be [timestamp]-[hash of message ID].
 			//	`65eadace-8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4`
-
-			//	The message might have its own object.
-			if ( isset( $message["object"]["id"] ) ) {
-				$id = $message["object"]["id"];
-			} else {
-				$id = $message["id"];
-			}
-
 			return sprintf( "%08x", time() ) . "-" . hash( "sha256", $id );
 		}
 	}
@@ -934,11 +932,11 @@ HTML;
 			$image_mime = mime_content_type( $image );
 			//	Is this an image?
 			if ( "image" == explode( "/", $image_mime )[0] ) {
-				//	Files are stored according to their hash.
+				//	Files are stored according to their upload date + hash.
 				//	A hash of "abc123" is stored in "/images/abc123.jpg"
 				$image_ext  = image_type_to_extension( exif_imagetype( $image ) );
-				$sha1 = sha1_file( $image );
-				$image_full_path = $directories["images"] . "/" . "{$sha1}{$image_ext}";
+				$guid = uuid( $image );
+				$image_full_path = $directories["images"] . "/" . "{$guid}{$image_ext}";
 	
 				//	Move media to the correct location.
 				move_uploaded_file( $image, $image_full_path );
@@ -2001,6 +1999,15 @@ HTML;
 		if ( file_exists( $filename ) ) {
 			//	Delete the file from the server.
 			unlink( $filename );
+			
+			//	Are there any attachments which need to be deleted?
+			if ( isset($details["attachment"] ) ) {
+				foreach ( $details["attachment"] as $attachment ) {
+					$attachmentURl  = $attachment["url"];
+					$attachmentPath = str_replace( search: "https://{$server}/", replace: "", subject: $attachmentURl );
+					unlink( $attachmentPath );
+				}
+			}
 
 			//	Replace the deleted file with a tombstone.
 			//	https://www.w3.org/TR/activitypub/#x6-4-delete-activity
