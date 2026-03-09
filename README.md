@@ -9,7 +9,7 @@ This bot can do the following:
 * 🚫 Be unfollowed by accounts
 * 📩 Send messages to the Fediverse
 * 💌 Send direct messages to users
-* 🖼️ Attach an image & alt text to a message
+* 🖼️ Attach images & alt text to a message
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
 * 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
@@ -25,9 +25,9 @@ That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows, unfollows, and quote requests)
 * ❌ Thread replies
-* ❌ Delete or update posts
-* ❌ Create Polls
-* ❌ Attach multiple images
+* ❌ Delete posts
+* ❌ Update or edit posts
+* ❌ Create polls
 * ❌ Set focus point for images
 * ❌ Set sensitivity for images / blur
 * ❌ Set "Content Warning"
@@ -54,12 +54,12 @@ There are no tests, no checks, no security features, no formal verifications, no
 
 ### Post a message
 
-1. To post a message, run this Python code:
+To post a message, run this Python code:
+
 ```python
 import requests
-files = { "image": open("example.png", "rb") }
-data = { "password": "your-password-here", "content": "Yet another test\nWith an image!", "alt": "A picture" }
-r = requests.post("https://test.example.com/action/send", data=data, files=files)
+data = { "password": "your-password-here", "content": "This is a test!" }
+r = requests.post("https://test.example.com/action/send", data=data)
 ```
 
 ### Check it has worked
@@ -69,7 +69,6 @@ r = requests.post("https://test.example.com/action/send", data=data, files=files
 
 ### Follow an account
 
-1. To follow an account:
 ```python
 import requests
 data = { "password": "your-password-here", "action": "Follow", "user": "@name@example.com" }
@@ -78,11 +77,30 @@ r = requests.post("https://test.example.com/action/users", data=data)
 
 ### Post a Direct Message
 
-1. To post a DM:
 ```python
 import requests
 data = { "password": "your-password-here", "content": "Shhh!", "DM": "@user@whatever.tld" }
 r = requests.post("https://test.example.com/action/send", data=data)
+```
+
+### Post Images
+
+For a single image:
+
+```python
+import requests
+files = [("1",("This is the alt text", open("red.png", "rb")))]
+data = { "password": "your-password-here", "content": "Yet another test\nWith an image!" }
+r = requests.post("https://test.example.com/action/send", data=data, files=files)
+```
+
+For multiple images:
+
+```python
+import requests
+files = [ ("1", ("red", open("red.png", "rb"))), ("2", ("green", open("green.png", "rb"))), ("3", ("blue", open("blue.png", "rb"))), ("4", ("yellow", open("yellow.png", "rb"))) ]
+data = { "password": "your-password-here", "content": "Lots of pictures"}
+r = requests.post("https://test.example.com/action/send", data=data, files=files)
 ```
 
 ## How this works

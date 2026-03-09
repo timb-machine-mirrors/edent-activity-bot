@@ -924,38 +924,34 @@ HTML;
 			$cc = "https://{$server}/followers";
 		}
 
-		//	Is there an image attached?
-		if ( isset( $_FILES["image"]["tmp_name"] ) && ( "" != $_FILES["image"]["tmp_name"] ) ) {
+		//	Are there images attached?
+		$attachment = [];
+		foreach ( $_FILES as $file ) {
 			//	Get information about the image.
-			$image      = $_FILES["image"]["tmp_name"];
-			$image_info = getimagesize( $image );
-			$image_ext  = image_type_to_extension( $image_info[2] );
-			$image_mime = $image_info["mime"];
-
-			//	Files are stored according to their hash.
-			//	A hash of "abc123" is stored in "/images/abc123.jpg"
-			$sha1 = sha1_file( $image );
-			$image_full_path = $directories["images"] . "/" . "{$sha1}{$image_ext}";
-
-			//	Move media to the correct location.
-			move_uploaded_file( $image, $image_full_path );
-
-			//	Get the alt text.
-			if ( isset( $_POST["alt"] ) ) {
-				$alt = $_POST["alt"];
-			} else {
-				$alt = "";
+			$image = $file["tmp_name"];
+			$image_mime = mime_content_type( $image );
+			//	Is this an image?
+			if ( "image" == explode( "/", $image_mime )[0] ) {
+				//	Files are stored according to their hash.
+				//	A hash of "abc123" is stored in "/images/abc123.jpg"
+				$image_ext  = image_type_to_extension( exif_imagetype( $image ) );
+				$sha1 = sha1_file( $image );
+				$image_full_path = $directories["images"] . "/" . "{$sha1}{$image_ext}";
+	
+				//	Move media to the correct location.
+				move_uploaded_file( $image, $image_full_path );
+	
+				//	Get the alt text.
+				$alt = $file["name"];
+	
+				//	Build the attachment value for the post.
+				$attachment[] = [
+					"type"      => "Image",
+					"mediaType" => "{$image_mime}",
+					"url"       => "https://{$server}/{$image_full_path}",
+					"name"      => "{$alt}"
+				];
 			}
-
-			//	Build the attachment value for the post.
-			$attachment[] = [
-				"type"      => "Image",
-				"mediaType" => "{$image_mime}",
-				"url"       => "https://{$server}/{$image_full_path}",
-				"name"      => "{$alt}"
-			];
-		} else {
-			$attachment = [];
 		}
 
 		//	Current time - ISO8601.
