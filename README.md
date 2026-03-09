@@ -18,6 +18,7 @@ This bot can do the following:
 * 🗨️ Allow quote posts
 * 👀 Show followers
 * ⚠️ Add a Content Warning
+* 🧵 Threads
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
 * 🚮 Clear logs when there are too many
@@ -26,7 +27,6 @@ This bot can do the following:
 That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows, unfollows, and quote requests)
-* ❌ Thread replies
 * ❌ Update or edit posts
 * ❌ Upload video or audio
 * ❌ Create polls
@@ -118,9 +118,21 @@ r = requests.post("https://test.example.com/action/delete", data=data)
 
 ### Post with a Content Warning
 
+Content warning go in the "summary" field:
+
 ```python
 import requests
 data = { "password": "your-password-here", "summary": "Content Warning!", "content": "This post's contents are behind a content warning." }
+r = requests.post("https://test.example.com/action/send", data=data)
+```
+
+### Post a threaded reply
+
+You will need the URl of the post you are replying to:
+
+```python
+import requests
+data = { "password": "your-password-here", "inReplyTo": "https://example.social/post/123456", "content": "This post is a threaded reply." }
 r = requests.post("https://test.example.com/action/send", data=data)
 ```
 
