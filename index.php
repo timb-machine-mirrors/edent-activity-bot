@@ -1968,8 +1968,8 @@ HTML;
 	}
 
 	//	This receives a request to delete a previously sent message.
-	//	It takes the ID and then broadcasts a delete message.
-	//	Then it deletes the JSON file from disk.
+	//	It takes the GUID and deletes the JSON file from disk.
+	//	Then it broadcasts a delete message.
 	//	It doesn't delete images or other media.
 	function action_delete():null {
 		global $password, $server, $username, $directories;
@@ -1990,10 +1990,31 @@ HTML;
 		//	What file is being deleted?
 		$filename = $directories["posts"] . "/{$guid}.json";
 
+		//	Get details about the post.
+		$details = json_decode( file_get_contents( $filename ), true );
+		$published = $details["published"];
+
+		//	When was this deleted?
+		$deletedDate = date( "c" );
+
 		//	Does it exist?
 		if ( file_exists( $filename ) ) {
 			//	Delete the file from the server.
 			unlink( $filename );
+
+			//	Replace the deleted file with a tombstone.
+			//	https://www.w3.org/TR/activitypub/#x6-4-delete-activity
+			$tombstone = [
+				"@context"  => "https://www.w3.org/ns/activitystreams",
+				"id"        =>  $id,
+				"type"      => "Tombstone",
+				"published" =>  $published,
+				"updated"   =>  $deletedDate,
+				"deleted"   =>  $deletedDate  
+			];
+
+			//	Save the message.
+			file_put_contents( $filename, json_encode( $tombstone ) );
 
 			//	Construct the Delete message.
 			//	See examples at https://github.com/boyter/activitypub/blob/main/delete-post.md
@@ -2002,7 +2023,7 @@ HTML;
 				"actor"     => "https://{$server}/{$username}",
 				"id"        =>  $id,
 				"object"    =>  $id,
-				"published" =>  date( "c" ),
+				"published" =>  $deletedDate,
 				"to"        => "https://www.w3.org/ns/activitystreams#Public",
 				"type"      => "Delete"
 			];
