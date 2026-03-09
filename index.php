@@ -116,6 +116,8 @@
 			send();
 		case "action/users":                  //	API for interacting with Fediverse users.
 			action_users();
+		case "action/delete":                 //	API for deleting a post.
+			action_delete();
 		case "post":                          //	Render single post as HTML.
 			view( "post" );
 		case "/":                             //	User interface for seeing what the user has posted.
@@ -1963,7 +1965,59 @@ HTML;
 			echo "{$user} {$action}ed!";
 		}
 		die();
-	} 
+	}
+
+	//	This receives a request to delete a previously sent message.
+	//	It takes the ID and then broadcasts a delete message.
+	//	Then it deletes the JSON file from disk.
+	//	It doesn't delete images or other media.
+	function action_delete():null {
+		global $password, $server, $username, $directories;
+
+		//	Does the POSTed password match the stored password?
+		if ( !password_verify( $_POST["password"], $password ) ) {
+			http_response_code( 401 );
+			echo "Wrong Password!";
+			die();
+		}
+
+		//	Get the POSTed content.
+		$guid   = $_POST["guid"];
+
+		//	Post ID
+		$id = "https://{$server}/posts/{$guid}.json";
+
+		//	What file is being deleted?
+		$filename = $directories["posts"] . "/{$guid}.json";
+
+		//	Does it exist?
+		if ( file_exists( $filename ) ) {
+			//	Delete the file from the server.
+			unlink( $filename );
+
+			//	Construct the Delete message.
+			//	See examples at https://github.com/boyter/activitypub/blob/main/delete-post.md
+			$message = [
+				"@context"  => "https://www.w3.org/ns/activitystreams",
+				"actor"     => "https://{$server}/{$username}",
+				"id"        =>  $id,
+				"object"    =>  $id,
+				"published" =>  date( "c" ),
+				"to"        => "https://www.w3.org/ns/activitystreams#Public",
+				"type"      => "Delete"
+			];
+
+			//	Send the message.
+			sendMessageToFollowers( $message );
+			http_response_code( 202 );
+			echo "Deletion sent.";
+			die();
+		} else {
+			http_response_code( 404 );
+			echo "ID not found!";
+			die();
+		}
+	}
 
 	function save_log( string $type, $message ):null {
 		global $directories;
