@@ -17,6 +17,7 @@ This bot can do the following:
 * 🚚 Move followers from an old account
 * 🗨️ Allow quote posts
 * 👀 Show followers
+* ⚠️ Add a Content Warning
 * 🔏 Verify cryptographic signatures
 * 🪵 Log sent messages and errors
 * 🚮 Clear logs when there are too many
@@ -31,7 +32,6 @@ That's it! Here's what it *doesn't* do:
 * ❌ Create polls
 * ❌ Set focus point for images
 * ❌ Set sensitivity for images / blur
-* ❌ Set "Content Warning"
 * ❌ Accurate support for converting user's text to HTML
 * ❌ Change quote post visibility
 
@@ -115,6 +115,14 @@ r = requests.post("https://test.example.com/action/delete", data=data)
 ```
 
 **Note**: This *will* delete any media you attached to the post.
+
+### Post with a Content Warning
+
+```python
+import requests
+data = { "password": "your-password-here", "summary": "Content Warning!", "content": "This post's contents are behind a content warning." }
+r = requests.post("https://test.example.com/action/send", data=data)
+```
 
 ## How this works
 

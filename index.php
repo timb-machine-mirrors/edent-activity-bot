@@ -909,6 +909,9 @@ HTML;
 			$inReplyTo = null;
 		}
 
+		//	Is there a Content Warning?
+		$summary = isset( $_POST["summary"] ) ? $_POST["summary"] : null;
+
 		//	Is this a Direct Message?
 		//	https://seb.jambor.dev/posts/understanding-activitypub/#direct-messages
 		if ( isset( $_POST["DM"] ) ) {
@@ -922,6 +925,7 @@ HTML;
 			//	This is a public message
 			$to = "https://www.w3.org/ns/activitystreams#Public";
 			$cc = "https://{$server}/followers";
+			$profileInbox = null;
 		}
 
 		//	Are there images attached?
@@ -984,6 +988,9 @@ HTML;
 		if ( isset( $cc ) ) {
 			$note["cc"] = [$cc];
 		}
+		if ( isset( $summary ) ) {
+			$note["summary"] = $summary;
+		}
 
 		//	Build the Message.
 		$message = [
@@ -1010,11 +1017,11 @@ HTML;
 		flush();
 	
 		//	Send the message to the Fediverse either publicly or privately.
-		if ( $cc == null ) {
-			$messageSent = sendMessageToSingle( $profileInbox, $message );
+		if ( $profileInbox ) {
+			sendMessageToSingle( $profileInbox, $message );
 		} else {
 			//	Send to all the user's followers
-			$messageSent = sendMessageToFollowers( $message );
+			sendMessageToFollowers( $message );
 		}
 	
 		die();
