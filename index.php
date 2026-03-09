@@ -968,29 +968,35 @@ HTML;
 			],
 			"id"           => "https://{$server}/posts/{$guid}.json",
 			"type"         => "Note",
-			"published"    => "{$timestamp}",
+			"published"    => $timestamp,
 			"attributedTo" => "https://{$server}/{$username}",
-			"inReplyTo"    => "{$inReplyTo}",
-			"content"      => "{$content}",
-			"contentMap"   => ["{$language}" => $content],
+			"content"      => $content,
+			"contentMap"   => [$language => $content],
 			"to"           => [$to],
-			"cc"           => [$cc],
 			"tag"          => $tags,
 			"attachment"   => $attachment,
 			"interactionPolicy" => [ "canQuote" => [ "automaticApproval" =>  "https://www.w3.org/ns/activitystreams#Public" ] ]
 		];
 
+		if ( isset( $inReplyTo ) ) {
+			$note["inReplyTo"] = $inReplyTo;
+		}
+		if ( isset( $cc ) ) {
+			$note["cc"] = [$cc];
+		}
+
 		//	Build the Message.
-		//	The audience is public and it is sent to all followers.
 		$message = [
 			"@context" => "https://www.w3.org/ns/activitystreams",
 			"id"       => "https://{$server}/posts/{$guid}.json",
 			"type"     => "Create",
 			"actor"    => "https://{$server}/{$username}",
 			"to"       => [$to],
-			"cc"       => [$cc],
 			"object"   => $note
 		];
+		if ( isset( $cc ) ) {
+			$message["cc"] = [$cc];
+		}
 		
 		//	Save the permalink.
 		$note_json = json_encode( $note );
