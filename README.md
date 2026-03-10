@@ -65,6 +65,8 @@ data = { "password": "your-password-here", "content": "This is a test!" }
 r = requests.post("https://test.example.com/action/send", data=data)
 ```
 
+You can send HTML. Only formatting elements are allowed.
+
 ### Check it has worked
 
 1. Check social media to see if the message appears.

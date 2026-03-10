@@ -874,7 +874,6 @@ HTML;
 			$verb = "posted";
 
 			//	Deal with Content Warnings.
-
 			if ( isset( $message["summary"] ) ) {
 				$warning = $message["summary"];
 				$content = "<details><summary>{$warning}</summary>{$content}</details>";
