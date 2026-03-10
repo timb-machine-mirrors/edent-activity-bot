@@ -10,6 +10,7 @@ This bot can do the following:
 * 📩 Send messages to the Fediverse
 * 💌 Send direct messages to users
 * 🖼️ Attach images & alt text to a message
+* 🎦 Attach videos
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
 * 🗑 Delete posted messages and their images.
@@ -28,7 +29,7 @@ That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows, unfollows, and quote requests)
 * ❌ Update or edit posts
-* ❌ Upload video or audio
+* ❌ Upload audio
 * ❌ Create polls
 * ❌ Set focus point for images
 * ❌ Set sensitivity for images / blur

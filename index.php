@@ -69,6 +69,7 @@
 		"logs"       => "{$data}/logs",
 		"posts"      => "posts",
 		"images"     => "images",
+		"videos"     => "videos",
 		"quotes"     => "quotes",
 	];
 	//	Create the directories if they don't already exist.
@@ -931,19 +932,25 @@ HTML;
 		//	Are there images attached?
 		$attachment = [];
 		foreach ( $_FILES as $file ) {
-			//	Get information about the image.
-			$image = $file["tmp_name"];
-			$image_mime = mime_content_type( $image );
+			//	Get information about the uploaded file.
+			$filename = $file["tmp_name"];
+			$mime = mime_content_type( $filename );
+			$filetype  = explode( "/", $mime )[0];
+			$file_ext  = explode( "/", $mime )[1];
+
+			//	Files are stored according to their filetype + upload date + hash.
+			$guid = uuid( $filename );
+
 			//	Is this an image?
-			if ( "image" == explode( "/", $image_mime )[0] ) {
-				//	Files are stored according to their upload date + hash.
-				//	A hash of "abc123" is stored in "/images/abc123.jpg"
-				$image_ext  = image_type_to_extension( exif_imagetype( $image ) );
-				$guid = uuid( $image );
-				$image_full_path = $directories["images"] . "/" . "{$guid}{$image_ext}";
+			if ( "image" == $filetype ) {
+				//	Where to save it.
+				$media_full_path = $directories["images"] . "/" . "{$guid}{$file_ext}";
+
+				//	Get the dimensions.
+				list( $width, $height ) = getimagesize( $filename );
 	
 				//	Move media to the correct location.
-				move_uploaded_file( $image, $image_full_path );
+				move_uploaded_file( $filename, $media_full_path );
 	
 				//	Get the alt text.
 				$alt = $file["name"];
@@ -951,8 +958,31 @@ HTML;
 				//	Build the attachment value for the post.
 				$attachment[] = [
 					"type"      => "Image",
-					"mediaType" => "{$image_mime}",
-					"url"       => "https://{$server}/{$image_full_path}",
+					"mediaType" => "{$mime}",
+					"url"       => "https://{$server}/{$media_full_path}",
+					"name"      => "{$alt}",
+					"width"     =>  $width,
+					"height"    =>  $height
+				];
+			}
+
+			//	Is this a video?
+			if ( "video" == $filetype ) {
+				//	Where to save it.
+				$media_full_path = $directories["videos"] . "/" . "{$guid}{$file_ext}";
+
+				//	Move media to the correct location.
+				move_uploaded_file( $filename, $media_full_path );
+	
+				//	Get the alt text.
+				$alt = $file["name"];
+	
+				//	Build the attachment value for the post.
+				//	Note. No easy way to find dimensions or duration of video so ignored.
+				$attachment[] = [
+					"type"      => "Video",
+					"mediaType" => "{$mime}",
+					"url"       => "https://{$server}/{$media_full_path}",
 					"name"      => "{$alt}"
 				];
 			}
