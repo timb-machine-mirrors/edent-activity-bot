@@ -122,6 +122,18 @@ r = requests.post("https://test.example.com/action/delete", data=data)
 
 **Note**: This *will* delete any media you attached to the post.
 
+### Update Post
+
+You will need the ID of your post:
+
+```python
+import requests
+data = { "password": "your-password-here", "guid": "69aeb21a-477d-9f81-96ad-09c66b9db51d", "content": "An update" }
+r = requests.post("https://test.example.com/action/send", data=data)
+```
+
+**Note**: This will *not* delete any media you attached to the post.
+
 ### Post with a Content Warning
 
 Content warning go in the "summary" field:
@@ -160,7 +172,7 @@ r = requests.post("https://test.example.com/action/send", data=data)
 * The [OpenSSL Extension](https://www.php.net/manual/en/book.openssl.php) (This is usually installed by default)
 * HTTPS certificate (Let's Encrypt is fine)
 * 100MB free disk space (ActivityPub is a very "chatty" protocol. Expect lots of logs.)
-* Docker, Node, MongoDB, Wayland, GLaDOS, React, LLM, Adobe Creative Cloud, Maven (Absolutely none of these!)
+* Docker, Node, MongoDB, Wayland, GLaDOS, React, LLM, Adobe Creative Cloud, Maven (absolutely none of these!)
 
 ## Licence
 
