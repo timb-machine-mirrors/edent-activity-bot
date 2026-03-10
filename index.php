@@ -140,13 +140,13 @@
 		//	Build the response.
 		$webfinger = [
 			"subject" => "acct:{$username}@{$server}",
- 			  "links" => [
+			"links" => [
 				[
-					 "rel" => "self",
+					"rel"  => "self",
 					"type" => "application/activity+json",
 					"href" => "https://{$server}/{$username}"
 				]
-			  ]
+			]
 		];
 		header( "Content-Type: application/json" );
 		echo json_encode( $webfinger );
@@ -165,7 +165,7 @@
 				$accepts = explode( ",", $value );
 				if ( "text/html" == $accepts[0] ) {
 					header( "Location: https://{$server}/" );
-					die();	
+					die();
 				}
 			}
 		}
@@ -619,7 +619,7 @@
 				      "Accept: application/activity+json",
   "Collection-Synchronization: {$sync}",
 			];
-		} else if ( "GET" == $method ) {	
+		} else if ( "GET" == $method ) {
 			//	Sign the path, host, date - NO DIGEST because there's no message sent.
 			$stringToSign = "(request-target): get $path\nhost: $host\ndate: $date";
 			
@@ -696,7 +696,7 @@ echo <<< XML
   <Link rel="lrdd" template="https://{$server}/.well-known/webfinger?resource={uri}"/>
 </XRD>
 XML;
-		die();	
+		die();
 	}
 
 	//	User Interface for Homepage.
@@ -809,7 +809,7 @@ HTML;
 		//	Using the allow-list from https://docs.joinmastodon.org/spec/activitypub/#sanitization
 		$allowed_elements = ["p", "span", "br", "a", "del", "pre", "code", "em", "strong", "b", "i", "u", "ul", "ol", "li", "blockquote"];
 		//	Print the items in a list.
-		foreach ( $messages_ordered as $message ) {	
+		foreach ( $messages_ordered as $message ) {
 			//	The object of this *is* the message.
 			$object = $message;
 
@@ -849,7 +849,7 @@ HTML;
 			
 			//	Add any images.
 			if ( isset( $object["attachment"] ) ) {
-				foreach ( $object["attachment"] as $attachment ) {						
+				foreach ( $object["attachment"] as $attachment ) {
 					//	Only use things which have a MIME Type set.
 					if ( isset( $attachment["mediaType"] ) ) {
 						$mediaURl = $attachment["url"];
@@ -1015,7 +1015,7 @@ HTML;
 					"url"       => "https://{$server}/{$media_full_path}",
 					"name"      => "{$alt}"
 				];
-			}	
+			}
 		}
 
 		//	Current time - ISO8601.
@@ -1116,7 +1116,7 @@ HTML;
 		}
 
 		//	Save the log file.
-		save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message ) . "\n\n" . 	$response );
+		save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message ) . "\n\n" . $response );
 		return true;
 	}
 
@@ -1178,7 +1178,7 @@ HTML;
 				save_log( "Sent-{$inbox_host}", var_export( $headers, true ) . "\n" . json_encode( $message )  );
 				
 				//	POST the message and header to the requester's inbox.
-				$ch = curl_init( $inbox );		
+				$ch = curl_init( $inbox );
 				curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 				curl_setopt( $ch, CURLOPT_HEADER,         true );	//	See whether the request was successful.
 				curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, "POST" );
@@ -1312,7 +1312,7 @@ HTML;
 		
 		//	Get the shared inbox or personal inbox.
 		if( isset( $profileData["endpoints"]["sharedInbox"] ) ) {
-			$inbox = $profileData["endpoints"]["sharedInbox"];	
+			$inbox = $profileData["endpoints"]["sharedInbox"];
 		} else {
 			//	If not, use the individual inbox.
 			$inbox = $profileData["inbox"];
@@ -1382,7 +1382,7 @@ HTML;
 		if ( $_SERVER["REQUEST_METHOD"] === "POST" ) {
 			http_response_code( 401 );
 			die();
-		}		
+		}
 
 		//	Get all posts.
 		$posts = array_reverse( glob( $directories["posts"] . "/" . "*.json" ) );
@@ -1557,7 +1557,7 @@ HTML;
 				$target =             $_SERVER["REQUEST_URI"];
 				$signatureString .= "(request-target): {$method} {$target}\n";
 			} else if ( "host" == $signatureHeader ) {
-				$host = strtolower( $_SERVER["HTTP_HOST"] );	
+				$host = strtolower( $_SERVER["HTTP_HOST"] );
 				$signatureString .= "host: {$host}\n";
 			} else {
 				$signatureString .= "{$signatureHeader}: " . $headers[$signatureHeader] . "\n";
@@ -1582,7 +1582,7 @@ HTML;
 		$actorData = getDataFromURl( $body["actor"] );
 		$actorPublicKey = $actorData["publicKey"]["publicKeyPem"];
 
-		if ( $publicKey != $actorPublicKey ) {	
+		if ( $publicKey != $actorPublicKey ) {
 			//	Filename for the log.
 			$filename  = "{$type}.Signature.Mismatch_Failure";
 
