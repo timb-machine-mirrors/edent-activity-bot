@@ -1351,7 +1351,7 @@ HTML;
 		$status_code = curl_getinfo( $ch, CURLINFO_RESPONSE_CODE );
 
 		//	Check for errors.
-		if ( curl_errno( $ch ) || $status_code == 404 ) {
+		if ( curl_errno( $ch ) || $status_code == 404 || $urlJSON == null ) {
 			//	Handle cURL error.
 			$error_message = curl_error( $ch ) . "\n".
 				"Status: {$status_code}\n".
