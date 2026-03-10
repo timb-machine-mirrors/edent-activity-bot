@@ -915,6 +915,9 @@ HTML;
 			$inReplyTo = null;
 		}
 
+		//	Is this an update?
+		$update  = isset( $_POST["guid"] )    ? $_POST["guid"]    : null;
+
 		//	Is there a Content Warning?
 		$summary = isset( $_POST["summary"] ) ? $_POST["summary"] : null;
 
@@ -1018,7 +1021,10 @@ HTML;
 		$timestamp = date( "c" );
 
 		//	Outgoing Message ID.
-		$guid = uuid();
+		//	Updates have their own ID, but the updated note retains its original ID.
+		//	See https://shkspr.mobi/blog/2024/03/how-updates-work-in-activitypub-mastodon/
+		$note_guid    = ( isset( $update ) ) ?   $update                      : uuid();
+		$message_guid = ( isset( $update ) ) ? "{$note_guid}.json#" . uuid()  : $note_guid;
 
 		//	Build the Note.
 		//	`contentMap` is used to prevent unnecessary "translate this post" pop ups.
@@ -1026,18 +1032,19 @@ HTML;
 			"@context"     => [
 				"https://www.w3.org/ns/activitystreams"
 			],
-			"id"           => "https://{$server}/posts/{$guid}.json",
+			"id"           => "https://{$server}/posts/{$note_guid}.json",
 			"type"         => "Note",
-			"published"    => $timestamp,
+			"published"    =>  $timestamp,
 			"attributedTo" => "https://{$server}/{$username}",
-			"content"      => $content,
+			"content"      =>  $content,
 			"contentMap"   => [$language => $content],
 			"to"           => [$to],
-			"tag"          => $tags,
-			"attachment"   => $attachment,
+			"tag"          =>  $tags,
+			"attachment"   =>  $attachment,
 			"interactionPolicy" => [ "canQuote" => [ "automaticApproval" =>  "https://www.w3.org/ns/activitystreams#Public" ] ]
 		];
 
+		//	Add extra fields to the note as required.
 		if ( isset( $inReplyTo ) ) {
 			$note["inReplyTo"] = $inReplyTo;
 		}
@@ -1048,26 +1055,35 @@ HTML;
 			$note["summary"] = $summary;
 		}
 
+		//	Updates have a different type.
+		$type = ( isset( $update ) ) ? "Update" : "Create";
+
 		//	Build the Message.
 		$message = [
-			"@context" => "https://www.w3.org/ns/activitystreams",
-			"id"       => "https://{$server}/posts/{$guid}.json",
-			"type"     => "Create",
-			"actor"    => "https://{$server}/{$username}",
-			"to"       => [$to],
-			"object"   => $note
+			"@context"  => "https://www.w3.org/ns/activitystreams",
+			"id"        => "https://{$server}/posts/{$message_guid}",
+			"type"      =>  $type,
+			"actor"     => "https://{$server}/{$username}",
+			"published" =>  $timestamp,
+			"to"        => [$to],
+			"object"    =>  $note
 		];
+
+		//	Add extra fields to the message as required.
 		if ( isset( $cc ) ) {
 			$message["cc"] = [$cc];
 		}
-		
+		if ( isset( $update ) ) {
+			$message["updated"] = $timestamp;
+		}
+
 		//	Save the permalink.
 		$note_json = json_encode( $note );
-		file_put_contents( $directories["posts"] . "/{$guid}.json", print_r( $note_json, true ) );
+		file_put_contents( $directories["posts"] . "/{$note_guid}.json", print_r( $note_json, true ) );
 
 		//	Sending the messages can take a long time.
 		//	Send the response first.
-		header( "Location: https://{$server}/posts/{$guid}.json" );
+		header( "Location: https://{$server}/posts/{$note_guid}.json" );
 		//	Fill the buffer to ensure the message can be flushed.
 		echo str_repeat("😆", 4097);
 		flush();

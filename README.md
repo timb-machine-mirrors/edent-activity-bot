@@ -14,7 +14,8 @@ This bot can do the following:
 * 🔊 Attach audio
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
-* 🗑 Delete posted messages and their images.
+* 🗑 Delete posted messages and their images
+* ✏️ Edit Posts
 * 🦋 Bridge to BlueSky with your domain name via Bridgy Fed
 * 🚚 Move followers from an old account
 * 🗨️ Allow quote posts
@@ -30,7 +31,6 @@ This bot can do the following:
 That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows, unfollows, and quote requests)
-* ❌ Update or edit posts
 * ❌ Create polls
 * ❌ Set focus point for images
 * ❌ Set sensitivity for images / blur
