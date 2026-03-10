@@ -63,13 +63,16 @@
 	//	You can change these directories to something more suitable if you like.
 	$data = "data";
 	$directories = [
+		"data"       => "{$data}",
 		"inbox"      => "{$data}/inbox",
 		"followers"  => "{$data}/followers",
 		"following"  => "{$data}/following",
 		"logs"       => "{$data}/logs",
 		"posts"      => "posts",
-		"images"     => "images",
-		"videos"     => "videos",
+		"media"      => "media",
+		"images"     => "media/images",
+		"videos"     => "media/videos",
+		"audios"     => "media/audios",
 		"quotes"     => "quotes",
 	];
 	//	Create the directories if they don't already exist.
@@ -861,7 +864,7 @@ HTML;
 							$content .= "<img src='{$mediaURl}' alt='{$alt}'>";
 						} else if ( "video" == $mediaType ) {
 							$content .= "<video controls><source src='{$mediaURl}' type='{$mime}'></video>";
-						}else if ( "audio" == $mediaType ) {
+						} else if ( "audio" == $mediaType ) {
 							$content .= "<audio controls src='{$mediaURl}' type='{$mime}'></audio>";
 						}
 					}
@@ -944,7 +947,7 @@ HTML;
 			//	Is this an image?
 			if ( "image" == $filetype ) {
 				//	Where to save it.
-				$media_full_path = $directories["images"] . "/" . "{$guid}{$file_ext}";
+				$media_full_path = $directories["images"] . "/" . "{$guid}.{$file_ext}";
 
 				//	Get the dimensions.
 				list( $width, $height ) = getimagesize( $filename );
@@ -969,7 +972,7 @@ HTML;
 			//	Is this a video?
 			if ( "video" == $filetype ) {
 				//	Where to save it.
-				$media_full_path = $directories["videos"] . "/" . "{$guid}{$file_ext}";
+				$media_full_path = $directories["videos"] . "/" . "{$guid}.{$file_ext}";
 
 				//	Move media to the correct location.
 				move_uploaded_file( $filename, $media_full_path );
@@ -986,6 +989,27 @@ HTML;
 					"name"      => "{$alt}"
 				];
 			}
+
+			//	Is this an audio?
+			if ( "audio" == $filetype ) {
+				//	Where to save it.
+				$media_full_path = $directories["audios"] . "/" . "{$guid}.{$file_ext}";
+
+				//	Move media to the correct location.
+				move_uploaded_file( $filename, $media_full_path );
+
+				//	Get the alt text.
+				$alt = $file["name"];
+
+				//	Build the attachment value for the post.
+				//	Note. No easy way to find duration of audio so ignored.
+				$attachment[] = [
+					"type"      => "Audio",
+					"mediaType" => "{$mime}",
+					"url"       => "https://{$server}/{$media_full_path}",
+					"name"      => "{$alt}"
+				];
+			}	
 		}
 
 		//	Current time - ISO8601.

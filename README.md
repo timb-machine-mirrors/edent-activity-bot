@@ -11,6 +11,7 @@ This bot can do the following:
 * 💌 Send direct messages to users
 * 🖼️ Attach images & alt text to a message
 * 🎦 Attach videos
+* 🔊 Attach audio
 * 🕸️ Autolink URls, hashtags, and @ mentions
 * 👈 Follow, Unfollow, Block, and Unblock other accounts
 * 🗑 Delete posted messages and their images.
@@ -29,7 +30,6 @@ That's it! Here's what it *doesn't* do:
 
 * ❌ Receive messages (other than follows, unfollows, and quote requests)
 * ❌ Update or edit posts
-* ❌ Upload audio
 * ❌ Create polls
 * ❌ Set focus point for images
 * ❌ Set sensitivity for images / blur
@@ -85,7 +85,7 @@ data = { "password": "your-password-here", "content": "Shhh!", "DM": "@user@what
 r = requests.post("https://test.example.com/action/send", data=data)
 ```
 
-### Post Images
+### Post Images and Other Media
 
 For a single image:
 
@@ -104,6 +104,8 @@ files = [ ("1", ("red", open("red.png", "rb"))), ("2", ("green", open("green.png
 data = { "password": "your-password-here", "content": "Lots of pictures"}
 r = requests.post("https://test.example.com/action/send", data=data, files=files)
 ```
+
+You can also post audio and video in the same way. Note that some ActivityPub servers will not accept a mixture of media. In general they accept a maximum of one audio file, or one video file, or up to four image files.
 
 ### Delete Post
 
