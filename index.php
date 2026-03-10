@@ -386,7 +386,7 @@
 		$publicKeyURL = $signatureParts["keyId"];
 
 		//	Finally, get the host.
-		$host = parse_url( $publicKeyURL, PHP_URL_HOST );
+		$host = Uri\Rfc3986\Uri::parse( $publicKeyURL )->getHost();
 
 		//	Is the domain host name valid?
 		$host = filter_var( $host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME );
@@ -406,7 +406,7 @@
 		foreach ( $follower_files as $follower_file ) {
 			$following = json_decode( file_get_contents( $follower_file ), true );
 			$following_id = $following["id"];
-			$following_host = parse_url( $following_id )["host"];
+			$following_host = Uri\Rfc3986\Uri::parse( $following_id )->getHost();
 			if ( $host === $following_host ) {
 				$items_filtered[] = $following_id;
 			}
@@ -660,7 +660,7 @@
 		foreach ( $follower_files as $follower_file ) {
 			$following = json_decode( file_get_contents( $follower_file ), true );
 			$following_id = $following["id"];
-			$following_domain = parse_url( $following_id )["host"];
+			$following_domain = Uri\Rfc3986\Uri::parse( $following_id )->getHost();
 			if ( $host === $following_domain ) {
 				$items_filtered[] = $following_id;
 			}
@@ -909,7 +909,7 @@ HTML;
 		list( "HTML" => $content, "TagArray" => $tags ) = process_content( $content );
 
 		//	Is this a reply?
-		if ( isset( $_POST["inReplyTo"] ) && filter_var( $_POST["inReplyTo"], FILTER_VALIDATE_URL ) ) {
+		if ( isset( $_POST["inReplyTo"] ) && !is_null(Uri\Rfc3986\Uri::parse($_POST["inReplyTo"] ) ) ) {
 			$inReplyTo = $_POST["inReplyTo"];
 		} else {
 			$inReplyTo = null;
@@ -1108,9 +1108,9 @@ HTML;
 	function sendMessageToSingle( string $inbox, $message ):bool {
 
 		//	Which inbox is this going to?
-		$inbox_host  = parse_url( $inbox, PHP_URL_HOST );
-		$inbox_path  = parse_url( $inbox, PHP_URL_PATH );
-
+		$inbox_host = Uri\Rfc3986\Uri::parse( $inbox )->getHost();
+		$inbox_path = Uri\Rfc3986\Uri::parse( $inbox )->getPath();
+		
 		//	Generate the signed headers.
 		$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
 
@@ -1183,8 +1183,8 @@ HTML;
 			//	Each POST to an inbox needs to be signed separately.
 			foreach ( $batch as $inbox ) {
 				
-				$inbox_host  = parse_url( $inbox, PHP_URL_HOST );
-				$inbox_path  = parse_url( $inbox, PHP_URL_PATH );
+				$inbox_host = Uri\Rfc3986\Uri::parse( $inbox )->getHost();
+				$inbox_path = Uri\Rfc3986\Uri::parse( $inbox )->getPath();
 		
 				//	Generate the signed headers.
 				$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
@@ -1319,7 +1319,7 @@ HTML;
 		$messageData = getDataFromURl( $url );
 
 		//	The author is the user who the message is attributed to.
-		if ( isset ( $messageData["attributedTo"] ) && filter_var( $messageData["attributedTo"], FILTER_VALIDATE_URL) ) {
+		if ( isset ( $messageData["attributedTo"] ) && !is_null( Uri\Rfc3986\Uri::parse( $messageData["attributedTo"] ) ) ) {
 			$profileData = getDataFromURl( $messageData["attributedTo"] );
 		} else {
 			return null;
@@ -1334,7 +1334,7 @@ HTML;
 		}
 
 		//	Return the destination inbox if it is valid.
-		if ( filter_var( $inbox, FILTER_VALIDATE_URL) ) {
+		if ( !is_null( Uri\Rfc3986\Uri::parse($inbox ) ) ) {
 			return $inbox;
 		} else {
 			return null;
@@ -1345,17 +1345,17 @@ HTML;
 	function getDataFromURl ( string $url ):array {
 		//	Check this is a valid https address.
 		if(
-			( filter_var( $url, FILTER_VALIDATE_URL) != true) ||
-			(  parse_url( $url, PHP_URL_SCHEME     ) != "https" )
+			( Uri\Rfc3986\Uri::parse( $url ) == null ) ||
+			( Uri\Rfc3986\Uri::parse( $url )->getScheme() != "https" )
 		) {
 			http_response_code( 400 );
 			die();
 		}
 
 		//	Split the URl.
-		$url_host  = parse_url( $url, PHP_URL_HOST );
-		$url_path  = parse_url( $url, PHP_URL_PATH );
-
+		$url_host  = Uri\Rfc3986\Uri::parse( $url )->getHost();
+		$url_path  = Uri\Rfc3986\Uri::parse( $url )->getPath();
+		
 		//	Generate signed headers for this request.
 		$headers  = generate_signed_headers( null, $url_host, $url_path, "GET" );
 
