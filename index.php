@@ -24,7 +24,7 @@
 	//	Set up the Actor's information here, or in the .env file
 	$env = parse_ini_file( ".env" );
 	//	Edit these:
-	$username = rawurlencode( $env["USERNAME"] );	//	Type the @ username that you want. Do not include an "@". 
+	$username = rawurlencode( $env["USERNAME"] );	//	Type the @ username that you want. Do not include an "@".
 	$realName = $env["REALNAME"];	//	The bot's "real" name.
 	$summary  = $env["SUMMARY"];	//	The bio of your bot.
 	$birthday = $env["BIRTHDAY"];   //	The "joined" date of your bot.
@@ -32,9 +32,9 @@
 	$language = $env["LANGUAGE"];	//	This is the primary human language used by your bot.
 	                                //	Must be a 2 letter ISO 639-1 code
 	$oldName  = $env["OLD_NAME"];	//	To transfer followers from an old account, enter the full account URl.
-	                                //	For example 'https://example.social/users/username'  
+	                                //	For example 'https://example.social/users/username'
 	$atproto  = $env["DID"];        //	To set a BSky handle. For example 'did:plc:abc123'
-	                                //	See https://atproto.com/specs/handle#handle-resolution  
+	                                //	See https://atproto.com/specs/handle#handle-resolution
 	$maxLogs  = $env["MAX_LOGS"];   //	Maximum number of log files to keep.
 
 	//	Generate locally or from https://cryptotools.net/rsagen
@@ -94,7 +94,7 @@
 	//	This runs the function of the path requested.
 	switch ( $path ) {
 		case ".well-known/webfinger":         //	Mandatory. Static.
-			webfinger();   
+			webfinger();
 		case ".well-known/nodeinfo":          //	Optional. Static.
 			wk_nodeinfo();
 		case ".well-known/host-meta":         //	Optional? Static.
@@ -430,7 +430,7 @@
 	}
 
 	//	Inbox:
-	//	The `/inbox` is the main server. It receives all requests. 
+	//	The `/inbox` is the main server. It receives all requests.
 	function inbox():null {
 		global $body, $server, $username, $directories;
 
@@ -442,11 +442,11 @@
 		//	A remote server sends the inbox a follow request which is a JSON file saying who they are.
 		//	The details of the remote user's server is saved to a file so that future messages can be delivered to the follower.
 		//	An accept request is cryptographically signed and POSTed back to the remote server.
-		if ( "Follow" == $inbox_type ) { 
+		if ( "Follow" == $inbox_type ) {
 			//	Validate HTTP Message Signature.
-			if ( !verifyHTTPSignature() ) { 
+			if ( !verifyHTTPSignature() ) {
 				http_response_code( 401 );
-				die(); 
+				die();
 			}
 
 			//	Get the parameters.
@@ -491,27 +491,27 @@
 
 			//	This server doesn't handle Add, Remove, Reject, Favourite, Replies, Repost.
 			//	See https://www.w3.org/wiki/ActivityPub/Primer
-			if ( "Add"      == $inbox_type || 
-			     "Remove"   == $inbox_type || 
-			     "Reject"   == $inbox_type || 
-			     "Like"     == $inbox_type || 
+			if ( "Add"      == $inbox_type ||
+			     "Remove"   == $inbox_type ||
+			     "Reject"   == $inbox_type ||
+			     "Like"     == $inbox_type ||
 			     "Create"   == $inbox_type ||
-			     "Announce" == $inbox_type ) { 
+			     "Announce" == $inbox_type ) {
 				//	Pretend to accept the message.
 				http_response_code( 202 );
-				die(); 
+				die();
 			}
 
 			//	Validate HTTP Message Signature.
-			if ( !verifyHTTPSignature() ) { 
+			if ( !verifyHTTPSignature() ) {
 				http_response_code( 401 );
-				die(); 
+				die();
 			}
 
 			//	Do something with the message.
-			if ( "Undo" == $inbox_type ) { 
+			if ( "Undo" == $inbox_type ) {
 				//	If this is an Undo (Unfollow) try to process it.
-				undo( $inbox_message ); 
+				undo( $inbox_message );
 			} else if ( "QuoteRequest" == $inbox_type ) {
 				//	If this is an Quote, accept it.
 				quoteAccept( $inbox_message );
@@ -541,7 +541,7 @@
 	}
 
 	//	Unique ID:
-	//	Every message sent should have a unique ID. 
+	//	Every message sent should have a unique ID.
 	//	This can be anything you like. Some servers use a random number.
 	//	I prefer a date-sortable string.
 	function uuid( string|null $id = null):string {
@@ -592,9 +592,9 @@
 			//	The signing function returns the variable $signature.
 			//	https://www.php.net/manual/en/function.openssl-sign.php
 			openssl_sign(
-				$stringToSign, 
-				$signature, 
-				$signer, 
+				$stringToSign,
+				$signature,
+				$signer,
 				OPENSSL_ALGO_SHA256
 			);
 			//	Encode the signature.
@@ -605,7 +605,7 @@
 
 			//	Add Follower Synchronization Header.
 			//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
-			$sync = "collectionId='https://{$server}/followers'," . 
+			$sync = "collectionId='https://{$server}/followers'," .
 			        "url='https://{$server}/{$username}/followers_synchronization'," .
 					"digest='" . followers_digest( $host ) . "'";
 
@@ -617,7 +617,7 @@
 				   "Signature: {$signature_header}",
 				"Content-Type: application/activity+json",
 				      "Accept: application/activity+json",
-  "Collection-Synchronization: {$sync}", 
+  "Collection-Synchronization: {$sync}",
 			];
 		} else if ( "GET" == $method ) {	
 			//	Sign the path, host, date - NO DIGEST because there's no message sent.
@@ -626,9 +626,9 @@
 			//	The signing function returns the variable $signature.
 			//	https://www.php.net/manual/en/function.openssl-sign.php
 			openssl_sign(
-				$stringToSign, 
-				$signature, 
-				$signer, 
+				$stringToSign,
+				$signature,
+				$signer,
 				OPENSSL_ALGO_SHA256
 			);
 			//	Encode the signature.
@@ -710,7 +710,7 @@ XML;
 			//	Which post, if any, has been requested?
 			if ( isset( $_GET["id"] ) ) {
 				$filename = $directories["posts"] . "/" . $_GET["id"] . ".json";
-				$postData = json_decode( 
+				$postData = json_decode(
 					file_get_contents( $filename, true )
 				);
 
@@ -790,7 +790,7 @@ echo <<< HTML
 HTML;
 
 		//	There may be lots of messages. The UI will only show 1,000.
-		$message_files = array_slice( array: $message_files, offset: 0, length: 1000 ); 
+		$message_files = array_slice( array: $message_files, offset: 0, length: 1000 );
 
 		//	Loop through the messages, get their content:
 		//	Ensure messages are in the right order.
@@ -901,10 +901,10 @@ HTML;
 		global $password, $server, $username, $directories, $language;
 
 		//	Does the posted password match the stored password?
-		if ( !password_verify( $_POST["password"], $password ) ) { 
+		if ( !password_verify( $_POST["password"], $password ) ) {
 			http_response_code( 401 );
 			echo "Wrong password.";
-			die(); 
+			die();
 		}
 		
 		//	Get the posted content.
@@ -1136,14 +1136,14 @@ HTML;
 			//	If you have lots of followers on a single server, you only need to send the message once.
 			if( isset( $follower_info["endpoints"]["sharedInbox"] ) ) {
 				$sharedInbox = $follower_info["endpoints"]["sharedInbox"];
-				if ( !in_array( needle: $sharedInbox, haystack: $inboxes ) ) { 
-					$inboxes[] = $sharedInbox; 
+				if ( !in_array( needle: $sharedInbox, haystack: $inboxes ) ) {
+					$inboxes[] = $sharedInbox;
 				}
 			} else {
 				//	If not, use the individual inbox.
 				$inbox = $follower_info["inbox"];
-				if ( !in_array( needle: $inbox, haystack: $inboxes ) ) { 
-					$inboxes[] = $inbox; 
+				if ( !in_array( needle: $inbox, haystack: $inboxes ) ) {
+					$inboxes[] = $inbox;
 				}
 			}
 		}
@@ -1233,7 +1233,7 @@ HTML;
 			$url = htmlspecialchars( $match[0], ENT_QUOTES, "UTF-8" );
 			return "<a href=\"$url\">$url</a>";
 		};
-		$content = preg_replace_callback( $link_pattern, $replacement, $content );	  
+		$content = preg_replace_callback( $link_pattern, $replacement, $content );
 
 		//	Get any hashtags.
 		$hashtags = [];
@@ -1255,8 +1255,8 @@ HTML;
 		//	Add HTML links for hashtags into the text.
 		//	Todo: Make these links do something.
 		$content = preg_replace(
-			$hashtag_pattern, 
-			" <a href='https://{$server}/tag/$1'>#$1</a>", 
+			$hashtag_pattern,
+			" <a href='https://{$server}/tag/$1'>#$1</a>",
 			$content
 		);
 
@@ -1292,7 +1292,7 @@ HTML;
 		$content = "<p>{$content}</p>";
 
 		return [
-			"HTML"     => $content, 
+			"HTML"     => $content,
 			"TagArray" => $tags
 		];
 	}
@@ -1304,7 +1304,7 @@ HTML;
 		$messageData = getDataFromURl( $url );
 
 		//	The author is the user who the message is attributed to.
-		if ( isset ( $messageData["attributedTo"] ) && filter_var( $messageData["attributedTo"], FILTER_VALIDATE_URL) ) { 
+		if ( isset ( $messageData["attributedTo"] ) && filter_var( $messageData["attributedTo"], FILTER_VALIDATE_URL) ) {
 			$profileData = getDataFromURl( $messageData["attributedTo"] );
 		} else {
 			return null;
@@ -1329,12 +1329,12 @@ HTML;
 	//	GET a request to a URl and returns structured data.
 	function getDataFromURl ( string $url ):array {
 		//	Check this is a valid https address.
-		if( 
-			( filter_var( $url, FILTER_VALIDATE_URL) != true) || 
+		if(
+			( filter_var( $url, FILTER_VALIDATE_URL) != true) ||
 			(  parse_url( $url, PHP_URL_SCHEME     ) != "https" )
-		) { 
+		) {
 			http_response_code( 400 );
-			die(); 
+			die();
 		}
 
 		//	Split the URl.
@@ -1381,7 +1381,7 @@ HTML;
 		//	Messages cannot be posted here.
 		if ( $_SERVER["REQUEST_METHOD"] === "POST" ) {
 			http_response_code( 401 );
-			die(); 
+			die();
 		}		
 
 		//	Get all posts.
@@ -1437,12 +1437,12 @@ HTML;
 		
 		//	Get the headers send with the request.
 		$headers = getallheaders();
-		//	Ensure the header keys match the format expected by the signature 
+		//	Ensure the header keys match the format expected by the signature
 		$headers = array_change_key_case( $headers, CASE_LOWER );
 
 		//	Validate the timestamp.
-		//	7.2.4 of https://datatracker.ietf.org/doc/rfc9421/ 
-		if ( !isset( $headers["date"] ) ) { 
+		//	7.2.4 of https://datatracker.ietf.org/doc/rfc9421/
+		if ( !isset( $headers["date"] ) ) {
 			//	No date set.
 			//	Filename for the log.
 			$filename  = "{$type}.Signature.Date_Failure";
@@ -1452,7 +1452,7 @@ HTML;
 			            "Original Headers:\n" . print_r( $headers, true )    . "\n\n";
 
 			save_log( $filename, $message );
-			return null; 
+			return null;
 		}
 		$dateHeader = $headers["date"];
 		$headerDatetime  = DateTime::createFromFormat( 'D, d M Y H:i:s T', $dateHeader );
@@ -1462,19 +1462,19 @@ HTML;
 		//	https://github.com/mastodon/mastodon/blob/82c2af0356ff888e9665b5b08fda58c7722be637/app/controllers/concerns/signature_verification.rb#L11
 		//	Calculate the time difference in seconds.
 		$timeDifference = abs( $currentDatetime->getTimestamp() - $headerDatetime->getTimestamp() );
-		if ( $timeDifference > 3600 ) { 
+		if ( $timeDifference > 3600 ) {
 			//	Write a log detailing the error.
 			//	Filename for the log.
 			$filename  = "{$type}.Signature.Delay_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory.
-			$message =  
+			$message =
 				"Header Date:\n"      . print_r( $dateHeader, true ) . "\n" .
 				"Server Date:\n"      . print_r( $currentDatetime->format( 'D, d M Y H:i:s T' ), true ) ."\n" .
 				"Original Body:\n"    . print_r( $body, true )       . "\n\n" .
 				"Original Headers:\n" . print_r( $headers, true )    . "\n\n";
 			save_log( $filename, $message );
-			return false; 
+			return false;
 		}
 
 		//	Is there a significant difference between the Date header and the published timestamp?
@@ -1483,20 +1483,20 @@ HTML;
 		$publishedDatetime = new DateTime( $published );
 		//	Calculate the time difference in seconds.
 		$timeDifference = abs( $publishedDatetime->getTimestamp() - $headerDatetime->getTimestamp() );
-		if ( $timeDifference > 120 ) { 
+		if ( $timeDifference > 120 ) {
 			//	Write a log detailing the error.
 			//	Filename for the log.
 			$filename  = "{$type}.Signature.Time_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory.
-			$message = 
+			$message =
 				"Header Date:\n"      . print_r( $dateHeader, true ) . "\n" .
 				"Published Date:\n"   . print_r( $publishedDatetime->format( 'D, d M Y H:i:s T' ), true ) ."\n" .
 				"Original Body:\n"    . print_r( $body, true )       . "\n\n" .
 				"Original Headers:\n" . print_r( $headers, true )    . "\n\n";
 			
 			save_log( $filename, $message );
-			return false; 
+			return false;
 		}
 
 		//	Validate the Digest.
@@ -1522,18 +1522,18 @@ HTML;
 		$digestCalculated = base64_encode( hash( algo: $digestAlgorithm, data: $input, binary: true ) );
 
 		//	Does our calculation match what was sent?
-		if ( !( $digestCalculated == $digestHash ) ) { 
+		if ( !( $digestCalculated == $digestHash ) ) {
 			//	Write a log detailing the error
 			$filename  = "{$type}.Signature.Digest_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory.
-			$message = 
+			$message =
 				"Original Input:\n"    . print_r( $input, true )    . "\n" .
 				"Original Digest:\n"   . print_r( $digestString, true ) . "\n" .
 				"Calculated Digest:\n" . print_r( $digestCalculated, true ) . "\n";
 
 			save_log( $filename, $message );
-			return false; 
+			return false;
 		}
 
 		//	Examine the signature.
@@ -1587,7 +1587,7 @@ HTML;
 			$filename  = "{$type}.Signature.Mismatch_Failure";
 
 			//	Save headers and request data to the timestamped file in the logs directory.
-			$message = 
+			$message =
 				"Original Body:\n"     . print_r( $body, true )             . "\n\n" .
 				"Original Headers:\n"  . print_r( $headers, true )          . "\n\n" .
 				"Signature Headers:\n" . print_r( $signatureHeaders, true ) . "\n\n" .
@@ -1613,9 +1613,9 @@ HTML;
 		//	Finally! Calculate whether the signature is valid.
 		//	Returns 1 if verified, 0 if not, false or -1 if an error occurred.
 		$verified = openssl_verify(
-			data:       $signatureString, 
-			signature:  $signature, 
-			public_key: $publicKey, 
+			data:       $signatureString,
+			signature:  $signature,
+			public_key: $publicKey,
 			algorithm:  $algorithm
 		);
 
@@ -1719,7 +1719,7 @@ HTML;
 	}
 
 	//	Perform the Undo action requested.
-	function undo( $message ):null { 
+	function undo( $message ):null {
 		global $directories;
 
 		//	Get some basic data.
@@ -1782,7 +1782,7 @@ HTML;
 
 	//	Accept the request to quote.
 	//	https://codeberg.org/fediverse/fep/src/branch/main/fep/044f/fep-044f.md
-	function quoteAccept( $message ):null { 
+	function quoteAccept( $message ):null {
 		global $server, $username, $directories;
 
 		//	Get some basic data.
@@ -1901,8 +1901,8 @@ HTML;
 			//	No inbox and no profile? Something has gone wrong!
 			if ( !isset( $profileURl ) ) {
 				http_response_code( 500 );
-				echo "No profile" . print_r( $webfinger, true ); 
-				die(); 
+				echo "No profile" . print_r( $webfinger, true );
+				die();
 			}
 
 			//	Get the user's inbox.
@@ -1926,8 +1926,8 @@ HTML;
 		//	Does the POSTed password match the stored password?
 		if ( !password_verify( $_POST["password"], $password ) ) {
 			http_response_code( 401 );
-			echo "Wrong Password!"; 
-			die(); 
+			echo "Wrong Password!";
+			die();
 		}
 
 		//	Get the POSTed content.
@@ -2084,7 +2084,7 @@ HTML;
 				"type"      => "Tombstone",
 				"published" =>  $published,
 				"updated"   =>  $deletedDate,
-				"deleted"   =>  $deletedDate  
+				"deleted"   =>  $deletedDate
 			];
 
 			//	Save the message.
@@ -2124,8 +2124,8 @@ HTML;
 		$filename = sprintf( "%14x", hrtime(true) ) . "-" . $type;
 
 		//	Save the log.
-		file_put_contents( 
-			$directories["logs"] . "/" . "{$filename}.txt", 
+		file_put_contents(
+			$directories["logs"] . "/" . "{$filename}.txt",
 			$message
 		);
 
