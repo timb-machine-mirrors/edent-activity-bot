@@ -172,11 +172,7 @@
 
 		//	Has this user been migrated from a different account?
 		//	If so, they will have an "alsoKnownAs" which needs to be part of their profile.
-		if ( "" != $oldName ) {
-			$aka = "{$oldName}";
-		} else {
-			$aka = "";
-		}
+		$aka = ( "" != $oldName ) ? $oldName : "";
 	
 		//	Build the user.
 		$user = [
@@ -191,14 +187,14 @@
 			                    "inbox" => "https://{$server}/inbox",
 			                   "outbox" => "https://{$server}/outbox",
 			        "preferredUsername" =>  rawurldecode( $username ),
-			                     "name" => "{$realName}",
-			                  "summary" => "{$summary}",
+			                     "name" =>  $realName,
+			                  "summary" =>  $summary,
 			                      "url" => "https://{$server}/{$username}",
 			"manuallyApprovesFollowers" =>  false,
 			             "discoverable" =>  true,
 						    "indexable" =>  true,
-			                "published" => "{$birthday}",
-			              "alsoKnownAs" => "{$aka}",
+			                "published" => $birthday,
+			              "alsoKnownAs" => $aka,
 			"icon" => [
 				     "type" => "Image",
 				"mediaType" => "image/png",
@@ -252,7 +248,7 @@
 				"@context" => "https://www.w3.org/ns/activitystreams",
 				      "id" => "https://{$server}/following",
 				    "type" => "OrderedCollection",
-			  "totalItems" => $totalItems,
+			  "totalItems" =>  $totalItems,
 				   "first" => "https://{$server}/following?page=1"
 			];
 			header( "Content-Type: application/activity+json" );
@@ -458,7 +454,7 @@
 
 			//	Save the actor's data in `/data/followers/`
 			$follower_filename = urlencode( $follower_actor );
-			file_put_contents( $directories["followers"] . "/" . "{$follower_filename}.json", json_encode( $follower_actor_details ) );
+			file_put_contents( $directories["followers"] . "/{$follower_filename}.json", json_encode( $follower_actor_details ) );
 			
 			//	Get the new follower's Inbox.
 			$follower_inbox = $follower_actor_details["inbox"];
@@ -532,7 +528,7 @@
 		}
 		$uuid = uuid( $messageID );
 		$inbox_filename = $uuid . "." . urlencode( $inbox_type ) . ".json";
-		file_put_contents( $directories["inbox"] . "/" . "{$inbox_filename}", json_encode( $inbox_message ) );
+		file_put_contents( $directories["inbox"] . "/{$inbox_filename}", json_encode( $inbox_message ) );
 		prune_logs( $directories["inbox"], "*.json" );
 		
 		//	Let the server know the request has been processed.
@@ -953,7 +949,7 @@ HTML;
 			//	Is this an image?
 			if ( "image" == $filetype ) {
 				//	Where to save it.
-				$media_full_path = $directories["images"] . "/" . "{$guid}.{$file_ext}";
+				$media_full_path = $directories["images"] . "/{$guid}.{$file_ext}";
 
 				//	Get the dimensions.
 				list( $width, $height ) = getimagesize( $filename );
@@ -967,9 +963,9 @@ HTML;
 				//	Build the attachment value for the post.
 				$attachment[] = [
 					"type"      => "Image",
-					"mediaType" => "{$mime}",
+					"mediaType" =>  $mime,
 					"url"       => "https://{$server}/{$media_full_path}",
-					"name"      => "{$alt}",
+					"name"      =>  $alt,
 					"width"     =>  $width,
 					"height"    =>  $height
 				];
@@ -978,7 +974,7 @@ HTML;
 			//	Is this a video?
 			if ( "video" == $filetype ) {
 				//	Where to save it.
-				$media_full_path = $directories["videos"] . "/" . "{$guid}.{$file_ext}";
+				$media_full_path = $directories["videos"] . "/{$guid}.{$file_ext}";
 
 				//	Move media to the correct location.
 				move_uploaded_file( $filename, $media_full_path );
@@ -990,16 +986,16 @@ HTML;
 				//	Note. No easy way to find dimensions or duration of video so ignored.
 				$attachment[] = [
 					"type"      => "Video",
-					"mediaType" => "{$mime}",
+					"mediaType" =>  $mime,
 					"url"       => "https://{$server}/{$media_full_path}",
-					"name"      => "{$alt}"
+					"name"      =>  $alt
 				];
 			}
 
 			//	Is this an audio?
 			if ( "audio" == $filetype ) {
 				//	Where to save it.
-				$media_full_path = $directories["audios"] . "/" . "{$guid}.{$file_ext}";
+				$media_full_path = $directories["audios"] . "/{$guid}.{$file_ext}";
 
 				//	Move media to the correct location.
 				move_uploaded_file( $filename, $media_full_path );
@@ -1011,9 +1007,9 @@ HTML;
 				//	Note. No easy way to find duration of audio so ignored.
 				$attachment[] = [
 					"type"      => "Audio",
-					"mediaType" => "{$mime}",
+					"mediaType" =>  $mime,
 					"url"       => "https://{$server}/{$media_full_path}",
-					"name"      => "{$alt}"
+					"name"      =>  $alt
 				];
 			}
 		}
@@ -1067,7 +1063,7 @@ HTML;
 		
 		//	Save the permalink.
 		$note_json = json_encode( $note );
-		file_put_contents( $directories["posts"] . "/" . "{$guid}.json", print_r( $note_json, true ) );
+		file_put_contents( $directories["posts"] . "/{$guid}.json", print_r( $note_json, true ) );
 
 		//	Sending the messages can take a long time.
 		//	Send the response first.
@@ -1276,7 +1272,7 @@ HTML;
 			$tags[] = [
 				"type" => "Mention",
 				"href" => "https://{$domain}/@{$user}",
-				"name" => "{$username}"
+				"name" =>  $username
 			];
 
 			//	Add HTML links to usernames.
@@ -1771,7 +1767,7 @@ HTML;
 				if ( "Follow" == $object_type ) {
 					$actor = $object["actor"];
 					$follower_filename = urlencode( $actor );
-					unlink( $directories["followers"] . "/" . "{$follower_filename}.json" );
+					unlink( $directories["followers"] . "/{$follower_filename}.json" );
 				}
 				//	Stop looping.
 				break;
@@ -1822,12 +1818,12 @@ HTML;
 			"id"                => "https://{$server}/" . $directories["quotes"] . "/{$stamp_guid}.json",
 			"type"              => "QuoteAuthorization",
 			"attributedTo"      => "https://{$server}/{$username}",
-			"interactingObject" => "{$quoter_post_id}",
-			"interactionTarget" => "{$object}"
+			"interactingObject" =>  $quoter_post_id,
+			"interactionTarget" =>  $object
 		];
 
 		//	Save the stamp
-		file_put_contents( $directories["quotes"] . "/" . "{$stamp_guid}.json", json_encode( $stamp ) );
+		file_put_contents( $directories["quotes"] . "/{$stamp_guid}.json", json_encode( $stamp ) );
 
 		//	Create the Accept message to be sent to the quoter.
 		$message = [
@@ -1836,20 +1832,20 @@ HTML;
 				[ "QuoteRequest" => "https://w3id.org/fep/044f#QuoteRequest" ]
 			],
 			"type"    => "Accept",
-			"to"      => "{$to}",
+			"to"      =>  $to,
 			"id"      => "https://{$server}/" . $directories["quotes"] . "/{$guid}.json",
 			"actor"   => "https://{$server}/{$username}",
 			"object"  => [
 				"type"       => "QuoteRequest",
-				"id"         => "{$id}",
-				"actor"      => "{$to}",
-				"object"     => "{$object}",
-				"instrument" => "{$quoter_post_id}",
+				"id"         =>  $id,
+				"actor"      =>  $to,
+				"object"     =>  $object,
+				"instrument" =>  $quoter_post_id,
 			],
 			"result" => "https://{$server}/" . $directories["quotes"] . "/{$stamp_guid}.json"
 		];
 		//	Save the message.
-		file_put_contents( $directories["quotes"] . "/" . "{$guid}.json", json_encode( $message ) );
+		file_put_contents( $directories["quotes"] . "/{$guid}.json", json_encode( $message ) );
 
 		//	Get the actor's profile as JSON.
 		$quoter_actor_details = getDataFromURl( $to );
@@ -2012,14 +2008,14 @@ HTML;
 
 			//	Save the user's details.
 			$following_filename = urlencode( $profileURl );
-			file_put_contents( $directories["following"] . "/" . "{$following_filename}.json", json_encode( $profileData ) );
+			file_put_contents( $directories["following"] . "/{$following_filename}.json", json_encode( $profileData ) );
 
 			//	Render the JSON so the user can see the POST has worked.
 			header( "Location: https://{$server}/data/following/" . urlencode( $following_filename ) . ".json" );
 		} else if ( "Block" == $action || "Unfollow" == $action ) {
 			//	Delete the user if they exist in the following directory.
 			$following_filename = urlencode( $profileURl );
-			unlink( $directories["following"] . "/" . "{$following_filename}.json" );
+			unlink( $directories["following"] . "/{$following_filename}.json" );
 
 			//	Let the user know it worked.
 			http_response_code( 200 );
@@ -2125,7 +2121,7 @@ HTML;
 
 		//	Save the log.
 		file_put_contents(
-			$directories["logs"] . "/" . "{$filename}.txt",
+			$directories["logs"] . "/{$filename}.txt",
 			$message
 		);
 
