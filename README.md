@@ -25,6 +25,7 @@ This bot can do the following:
 * 🪵 Log sent messages and errors
 * 🚮 Clear logs when there are too many
 * #️⃣ Hashed passwords for posting
+* 💻 Basic website for showing posts
 
 That's it! Here's what it *doesn't* do:
 

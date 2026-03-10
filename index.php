@@ -872,6 +872,13 @@ HTML;
 			}
 
 			$verb = "posted";
+
+			//	Deal with Content Warnings.
+
+			if ( isset( $message["summary"] ) ) {
+				$warning = $message["summary"];
+				$content = "<details><summary>{$warning}</summary>{$content}</details>";
+			}
 	
 			$messageHTML = "{$timeHTML} {$actorHTML} {$verb}: <blockquote class=\"e-content\">{$content}</blockquote>";
 			//	Display the message.
