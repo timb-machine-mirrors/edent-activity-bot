@@ -1054,6 +1054,9 @@ HTML;
 		if ( isset( $summary ) ) {
 			$note["summary"] = $summary;
 		}
+		if ( isset( $update ) ) {
+			$note["updated"] = $timestamp;
+		}
 
 		//	Updates have a different type.
 		$type = ( isset( $update ) ) ? "Update" : "Create";
