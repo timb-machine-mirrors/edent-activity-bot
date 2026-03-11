@@ -53,6 +53,9 @@
 	// header( "Access-Control-Allow-Headers: accept, content-type" );
 	// header( "Vary: Origin" );
 
+	//	Ensure PHP >= 8.5
+	if ( PHP_VERSION_ID < 80500 ) { echo "PHP Version >= 8.5 is required."; die(); }
+
 	//	Internal data
 	$server = $_SERVER["SERVER_NAME"];	//	Do not change this!
 
@@ -1114,8 +1117,17 @@ HTML;
 		//	Generate the signed headers.
 		$headers = generate_signed_headers( $message, $inbox_host, $inbox_path, "POST" );
 
+		//	Create or retrieve a persistent cURL share handle set to share DNS lookups and connections.
+		//	https://www.php.net/manual/en/curl.constants.php#constant.curl-share-setopt.constants
+		$sh = curl_share_init_persistent(
+			[CURL_LOCK_DATA_DNS,
+			CURL_LOCK_DATA_CONNECT,
+			CURL_LOCK_DATA_SSL_SESSION]
+		);
+
 		//	POST the message and header to the requester's inbox.
 		$ch = curl_init( $inbox );
+		curl_setopt( $ch, CURLOPT_SHARE, $sh );
 		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 		curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, "POST" );
 		curl_setopt( $ch, CURLOPT_POSTFIELDS,     json_encode( $message ) );
@@ -1163,6 +1175,15 @@ HTML;
 			}
 		}
 
+
+		//	Create or retrieve a persistent cURL share handle set to share DNS lookups and connections.
+		//	https://www.php.net/manual/en/curl.constants.php#constant.curl-share-setopt.constants
+		$sh = curl_share_init_persistent(
+			[CURL_LOCK_DATA_DNS,
+			CURL_LOCK_DATA_CONNECT,
+			CURL_LOCK_DATA_SSL_SESSION]
+		);
+
 		//	Some instances of cURL won't work with large numbers of URls.
 		//	This splits the requests into chunks.
 		//	Larger numbers will send quicker, but lower numbers are more reliable.
@@ -1194,6 +1215,7 @@ HTML;
 				
 				//	POST the message and header to the requester's inbox.
 				$ch = curl_init( $inbox );
+				curl_setopt( $ch, CURLOPT_SHARE, $sh );
 				curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 				curl_setopt( $ch, CURLOPT_HEADER,         true );	//	See whether the request was successful.
 				curl_setopt( $ch, CURLOPT_CUSTOMREQUEST, "POST" );
@@ -1359,8 +1381,17 @@ HTML;
 		//	Generate signed headers for this request.
 		$headers  = generate_signed_headers( null, $url_host, $url_path, "GET" );
 
+		//	Create or retrieve a persistent cURL share handle set to share DNS lookups and connections.
+		//	https://www.php.net/manual/en/curl.constants.php#constant.curl-share-setopt.constants
+		$sh = curl_share_init_persistent(
+			[CURL_LOCK_DATA_DNS,
+			CURL_LOCK_DATA_CONNECT,
+			CURL_LOCK_DATA_SSL_SESSION]
+		);
+
 		//	Set cURL options.
 		$ch = curl_init( $url );
+		curl_setopt( $ch, CURLOPT_SHARE, $sh );
 		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 		curl_setopt( $ch, CURLOPT_FOLLOWLOCATION, true );
 		curl_setopt( $ch, CURLOPT_HTTPHEADER,     $headers );
