@@ -137,6 +137,8 @@
 	//	The WebFinger Protocol is used to identify accounts.
 	//	It is requested with `example.com/.well-known/webfinger?resource=acct:username@example.com`
 	//	This server only has one user, so it ignores the query string and always returns the same details.
+	//	https://docs.joinmastodon.org/spec/webfinger/
+	//	https://www.w3.org/community/reports/socialcg/CG-FINAL-apwf-20240608/
 	function webfinger():null {
 		global $username, $server;
 
@@ -158,6 +160,9 @@
 
 	//	User:
 	//	Requesting `example.com/username` returns a JSON document with the user's information.
+	//	This is also known as an "actor document"
+	//	https://github.com/mastodon/blog/blob/master/content/posts/2018-06-23_How-to-implement-a-basic-activitypub-server.md#the-actor
+	//	https://www.w3.org/community/reports/socialcg/CG-FINAL-apwf-20240608/#reverse-discovery
 	function username():null {
 		global $username, $realName, $summary, $birthday, $oldName, $server, $key_public;
 
@@ -222,6 +227,7 @@
 	//	Follower / Following:
 	//	These JSON documents show how many users are following / followers-of this account.
 	//	The information here is self-attested. So you can lie and use any number you want.
+	//	https://w3c.github.io/activitypub/#following
 	//	Pagination rules as per:
 	//	https://socialhub.activitypub.rocks/t/list-of-followers-isnt-available-to-mastodon/4717/9
 	function following():null {
@@ -292,6 +298,8 @@
 		die();
 	}
 
+	//	As above.
+	//	https://w3c.github.io/activitypub/#followers
 	function followers():null {
 		global $server, $directories, $username;
 		//	The number of followers is self-reported.
@@ -362,9 +370,10 @@
 		die();
 	}
 
+	//	Follower Synchronisation request.
+	//	This allows remote servers to make sure they have an up-to-date list of this server's followers.
+	//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
 	function followers_synchronization():null {
-		//	This is a Follower Synchronisation request.
-		//	https://docs.joinmastodon.org/spec/activitypub/#follower-synchronization-mechanism
 		global $directories, $server;
 
 		//	Host that made the request can be found in the signature.
@@ -388,7 +397,7 @@
 		//	This is usually in the form `https://example.com/user/username#main-key`
 		$publicKeyURL = $signatureParts["keyId"];
 
-		//	Finally, get the host.
+		//	Get the host.
 		$host = Uri\Rfc3986\Uri::parse( $publicKeyURL )->getHost();
 
 		//	Is the domain host name valid?
@@ -430,6 +439,7 @@
 
 	//	Inbox:
 	//	The `/inbox` is the main server. It receives all requests.
+	//	This is not viewable by end-users. It is just a destination for requests.
 	function inbox():null {
 		global $body, $server, $username, $directories;
 
@@ -497,6 +507,7 @@
 			     "Create"   == $inbox_type ||
 			     "Announce" == $inbox_type ) {
 				//	Pretend to accept the message.
+				//	If the message isn't accepted, the remote server may try to repeatedly send it.
 				http_response_code( 202 );
 				die();
 			}
@@ -517,6 +528,7 @@
 			} else {
 				//	Ignore everything else.
 				//	Send a fake accept header.
+				//	If the message isn't accepted, the remote server may try to repeatedly send it.
 				http_response_code( 202 );
 				die();
 			}
@@ -564,7 +576,7 @@
 	//	Headers:
 	//	Every message that your server sends needs to be cryptographically signed with your Private Key.
 	//	This is a complicated process.
-	//	Please read https://blog.joinmastodon.org/2018/07/how-to-make-friends-and-verify-requests/ for more information.
+	//	https://blog.joinmastodon.org/2018/07/how-to-make-friends-and-verify-requests/
 	function generate_signed_headers( array|null $message, string $host, string $path, string $method ):array {
 		global $server, $username, $key_private;
 	
@@ -651,6 +663,8 @@
 		return $headers;
 	}
 
+	//	Synchronisation requires a digest.
+	//	https://docs.joinmastodon.org/spec/activitypub/#digest-calculation
 	function followers_digest( string $host ):string {
 		global $directories;
 
@@ -683,7 +697,10 @@
 	    return bin2hex( implode( "", array_map( "chr", $xor_result ) ) );	//	Convert to hex.
 	}
 
-	//	Mastodon `.well-known/host-meta`
+	//	Serves `.well-known/host-meta`
+	//	Extensible Resource Descriptor (XRD). Advertises existence of WebFinger.
+	//	https://docs.joinmastodon.org/dev/routes/#host-meta
+	//	https://www.ietf.org/archive/id/draft-hammer-hostmeta-17.html
 	function meta():null {
 		global $server;
 
@@ -707,6 +724,7 @@ XML;
 		$message_files = [];
 		if ( "post" == $style ) {
 			//	Which post, if any, has been requested?
+			//	Show a single post.
 			if ( isset( $_GET["id"] ) ) {
 				$filename = $directories["posts"] . "/" . $_GET["id"] . ".json";
 				$postData = json_decode(
@@ -715,11 +733,9 @@ XML;
 
 				$h1 = strip_tags( $postData->content );
 				$message_files = [$filename];
-			} else {
-				$h1 = "";
 			}
 		} else {
-			$h1 = "HomePage";
+			//	Show all posts
 			//	Get all the files in the directory
 			$message_files = array_reverse( glob( $directories["posts"] . "/" . "*.json") );
 		}
@@ -744,7 +760,7 @@ echo <<< HTML
 		<meta property="og:title" content="{$realName}">
 		<meta property="og:description" content="{$summary}">
 		<meta property="og:image" content="https://{$server}/banner.png">
-		<title>{$h1} {$realName}</title>
+		<title>{$realName}</title>
 		<style>
 			* { max-width: 100%; }
 			body { margin:0; padding: 0; font-family:sans-serif; }
@@ -857,6 +873,7 @@ HTML;
 						//	For example `image/png` or `video/mp4`
 						$mediaType = explode( "/", $mime )[0];
 
+						//	This only supports images, videos, and audios.
 						if ( "image" == $mediaType ) {
 							//	Get the alt text.
 							isset( $attachment["name"] ) ? $alt = htmlspecialchars( $attachment["name"] ) : $alt = "";
@@ -1175,7 +1192,6 @@ HTML;
 			}
 		}
 
-
 		//	Create or retrieve a persistent cURL share handle set to share DNS lookups and connections.
 		//	https://www.php.net/manual/en/curl.constants.php#constant.curl-share-setopt.constants
 		$sh = curl_share_init_persistent(
@@ -1191,7 +1207,6 @@ HTML;
 		$batches = array_chunk( $inboxes, $batchSize );
 
 		foreach ( $batches as $batch ) {
-	
 			//	Prepare to use the multiple cURL handle.
 			//	This makes it more efficient to send many simultaneous messages.
 			$mh = curl_multi_init();
@@ -1391,7 +1406,7 @@ HTML;
 
 		//	Set cURL options.
 		$ch = curl_init( $url );
-		curl_setopt( $ch, CURLOPT_SHARE, $sh );
+		curl_setopt( $ch, CURLOPT_SHARE,          $sh );
 		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, true );
 		curl_setopt( $ch, CURLOPT_FOLLOWLOCATION, true );
 		curl_setopt( $ch, CURLOPT_HTTPHEADER,     $headers );
@@ -1421,6 +1436,7 @@ HTML;
 
 	//	The Outbox contains a date-ordered list (newest first) of all the user's posts.
 	//	This is optional.
+	//	https://w3c.github.io/activitypub/#outbox
 	function outbox():null {
 		global $server, $username, $directories;
 
@@ -1474,6 +1490,7 @@ HTML;
 	//	Verify the signature sent with the message.
 	//	This is optional.
 	//	It is *very* confusing!
+	//	https://swicg.github.io/activitypub-http-signature/
 	function verifyHTTPSignature():bool|null {
 		global $input, $body;
 
@@ -2081,7 +2098,7 @@ HTML;
 	//	This receives a request to delete a previously sent message.
 	//	It takes the GUID and deletes the JSON file from disk.
 	//	Then it broadcasts a delete message.
-	//	It doesn't delete images or other media.
+	//	It will also delete images and other attached media.
 	function action_delete():null {
 		global $password, $server, $username, $directories;
 
@@ -2160,6 +2177,7 @@ HTML;
 		}
 	}
 
+	//	A basic logging function.
 	function save_log( string $type, $message ):null {
 		global $directories;
 
@@ -2181,6 +2199,7 @@ HTML;
 		return null;
 	}
 
+	//	It is easier to work with HTTP headers as arrays.
 	function http_headers_to_array( string $content ):array {
 		$headers = [];
 
