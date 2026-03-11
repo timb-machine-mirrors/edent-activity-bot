@@ -719,8 +719,14 @@ XML;
 	//	This creates a basic HTML page. This content appears when someone visits the root of your site.
 	function view( string $style ):null {
 		global $username, $server, $realName, $summary, $directories;
+		
+		//	Encode the details for echoing into the HTML.
 		$rawUsername = rawurldecode( $username );
-
+		$description = $summary |> strip_tags(...) |> ( fn ( $str ) => substr( $str, 0, 50 ) ) |> htmlspecialchars(...);
+		$realName = htmlspecialchars( $realName );
+		$username = htmlspecialchars( $username );
+		$title = "";
+		
 		$message_files = [];
 		if ( "post" == $style ) {
 			//	Which post, if any, has been requested?
@@ -731,7 +737,7 @@ XML;
 					file_get_contents( $filename, true )
 				);
 
-				$h1 = strip_tags( $postData->content );
+				$title = $postData->content |> strip_tags(...) |> ( fn( $str ) => substr( $str, 0, 50 ) ) |> htmlspecialchars(...);
 				$message_files = [$filename];
 			}
 		} else {
@@ -758,29 +764,19 @@ echo <<< HTML
 		<meta property="og:url" content="https://{$server}">
 		<meta property="og:type" content="website">
 		<meta property="og:title" content="{$realName}">
-		<meta property="og:description" content="{$summary}">
+		<meta property="og:description" content="{$description}">
 		<meta property="og:image" content="https://{$server}/banner.png">
-		<title>{$realName}</title>
+		<title>{$realName} {$title}</title>
 		<style>
 			* { max-width: 100%; }
-			body { margin:0; padding: 0; font-family:sans-serif; }
-			@media screen and (max-width: 800px) { body { width: 100%; }}
-			@media screen and (min-width: 799px) { body { width: 800px; margin: 0 auto; }}
+			body { max-width: 50em; margin: 0 auto; padding: 0; font-family: sans-serif; word-wrap: break-word; }
 			address { font-style: normal; }
-			img  { max-width: 50%; }
-			.h-feed { margin:auto; width: 100%; }
+			img { max-width: 50%; }
 			.h-feed > header { text-align: center; margin: 0 auto; }
-			.h-feed .banner { text-align: center; margin:0 auto; max-width: 650px; }
-			.h-feed > h1, .h-feed > h2 { margin-top: 10px; margin-bottom: 0;  }
-			.h-feed > header > h1:has(span.p-author), h2:has(a.p-nickname) { word-wrap: break-word; max-width: 90%; padding-left:20px; }
-			.h-feed .u-feature:first-child { margin-top: 10px; margin-bottom: -150px; max-width: 100%;}
-			.h-feed .u-photo { max-height: 8vw; max-width:100%; min-height: 120px;  }
-			.h-feed .about { font-size: smaller; background-color: #F5F5F5; padding: 10px; border-top: dotted 1px #808080; border-bottom: dotted 1px #808080; }
+			.h-feed .u-photo { max-height: 8vw; max-width:100%; min-height: 5em; }
+			.h-feed .about { background-color: #F5F5F5; padding: 1em; }
 			.h-feed > ul {  padding-left: 0; list-style-type: none; }
-			.h-feed > ul > li { padding: 10px; border-bottom: dotted 1px #808080; }
-			.h-entry { padding-right: 10px; }
 			.h-entry time { font-weight: bold; }
-			.h-entry .e-content a { word-wrap: break-word; }
 		</style>
 	</head>
 	<body>
@@ -897,7 +893,7 @@ HTML;
 	
 			$messageHTML = "{$timeHTML} {$actorHTML} {$verb}: <blockquote class=\"e-content\">{$content}</blockquote>";
 			//	Display the message.
-			echo "<li><article class=\"h-entry\">{$messageHTML}<br></article></li>";
+			echo "<li><article class=\"h-entry\">{$messageHTML}</article><hr></li>\n";
 		}
 echo <<< HTML
 			</ul>
